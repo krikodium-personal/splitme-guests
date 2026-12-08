@@ -78,13 +78,26 @@ const ScanView: React.FC<ScanViewProps> = ({ onNext, restaurantName }) => {
 
   return (
     <div className="relative flex flex-col flex-1 min-h-screen overflow-hidden font-display">
-      {/* Foto de fondo */}
+      {/* Fondo: video corto en bucle (sin sonido). Debajo va su primer cuadro como foto: se ve mientras carga
+          y, si la persona pidió menos movimiento en su dispositivo, reemplaza al video. */}
       <img
-        src="https://images.unsplash.com/photo-1559329007-40df8a9345d8?auto=format&fit=crop&w=800&q=80"
+        src={`${import.meta.env.BASE_URL}fondo-restaurante.jpg`}
         alt=""
         className="absolute inset-0 w-full h-full object-cover"
       />
-      {/* Gradiente oscuro sobre la foto */}
+      <video
+        className="absolute inset-0 w-full h-full object-cover motion-reduce:hidden"
+        src={`${import.meta.env.BASE_URL}fondo-restaurante.mp4`}
+        poster={`${import.meta.env.BASE_URL}fondo-restaurante.jpg`}
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="auto"
+        aria-hidden="true"
+        tabIndex={-1}
+      />
+      {/* Gradiente oscuro sobre el fondo: mantiene oscura la parte de arriba para despegar el contenido */}
       <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/50 to-black/90" />
 
       {/* Contenido */}
