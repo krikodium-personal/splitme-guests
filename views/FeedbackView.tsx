@@ -16,7 +16,7 @@ interface FeedbackViewProps {
   orderId?: string | null;
 }
 
-const FeedbackView: React.FC<FeedbackViewProps> = ({ onNext, onSkip, cart, menuItems, waiter, restaurant, mode = 'final', orderId: orderIdProp }) => {
+const FeedbackView: React.FC<FeedbackViewProps> = ({ onNext, onSkip, cart: cartProp, menuItems, waiter, restaurant, mode = 'final', orderId: orderIdProp }) => {
   const showGeneral = mode !== 'dishes';
   const showDishes = true; // si no hay platos por calificar, la lista simplemente no aparece
   const getItemImageUrl = (imageUrl?: string | null) => (imageUrl || '').trim() || restaurant?.logo_url || '';
@@ -30,6 +30,8 @@ const FeedbackView: React.FC<FeedbackViewProps> = ({ onNext, onSkip, cart, menuI
   const hasAnyRating = restaurantRating > 0 || waiterRating > 0 || Object.values(itemRatings).some(v => Number(v) > 0);
 
   // Agrupar items únicos para la interfaz
+  // Los productos que el local canceló no se califican
+  const cart = cartProp.filter(i => (i as any).status !== 'cancelado');
   const uniqueItems = Array.from(new Set(cart.map(i => i.itemId)))
     .map(id => menuItems.find(m => m.id === id))
     .filter(Boolean) as MenuItem[];
