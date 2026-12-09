@@ -2208,18 +2208,14 @@ const App: React.FC = () => {
           throw new Error('No se pudo identificar al comensal. Volvé a intentar desde tu link.');
         }
 
-        const { data: config, error: configError } = await supabase
-          .from('payment_configs')
-          .select('id, oauth_connected_at, oauth_requires_reconnect, token_cbu, refresh_token')
-          .eq('restaurant_id', restaurant.id)
-          .eq('provider', 'mercadopago')
-          .maybeSingle();
+        const { data: mpStatus, error: configError } = await supabase.rpc('mp_connection_status', { p_restaurant_id: restaurant.id });
 
         if (configError) throw configError;
-        if (!config?.token_cbu && !config?.refresh_token) {
+        const config = Array.isArray(mpStatus) ? mpStatus[0] : mpStatus;
+        if (!config?.connected) {
           throw new Error('Este restaurante aún no conectó Mercado Pago. Pedile al local que lo haga en Admin → Settings.');
         }
-        if (config.oauth_requires_reconnect) {
+        if (config.requires_reconnect) {
           throw new Error('Mercado Pago del restaurante requiere reconexión. Pedile al local que vuelva a autorizar en Admin → Settings.');
         }
 

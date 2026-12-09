@@ -34,19 +34,15 @@ const TransferPaymentView: React.FC<TransferPaymentViewProps> = ({ onBack, amoun
       if (!restaurant?.id || !supabase) return;
       
       // Obtener datos bancarios desde payment_configs con provider que no sea 'mercadopago'
-      const { data: config } = await supabase
-        .from('payment_configs')
-        .select('*')
-        .eq('restaurant_id', restaurant.id)
-        .neq('provider', 'mercadopago')
-        .maybeSingle();
-      
+      const { data: rows } = await supabase.rpc('transfer_bank_data', { p_restaurant_id: restaurant.id });
+      const config = Array.isArray(rows) ? rows[0] : rows;
+
       if (config) {
         setBankData({
-          alias: config.key_alias || '', // key_alias contiene el alias bancario
-          cbu: config.token_cbu || '', // token_cbu contiene el CBU
-          accountNumber: config.user_account || '', // user_account contiene el número de cuenta
-          bankName: config.provider || '' // provider contiene el nombre del banco
+          alias: config.alias || '',
+          cbu: config.cbu || '',
+          accountNumber: config.account_number || '',
+          bankName: config.bank_name || ''
         });
       }
     };
