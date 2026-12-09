@@ -1,3 +1,4 @@
+import { fetchCategories, fetchSectionHeaders, fetchMenuItems, fetchItemAvailability } from './lib/menuScope';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { Routes, Route, useNavigate, useLocation, Navigate, useSearchParams } from 'react-router-dom';
 import { supabase } from './lib/supabase';
@@ -652,8 +653,8 @@ const App: React.FC = () => {
         tableData.waiter_id
           ? supabase.from('waiters').select('*').eq('id', tableData.waiter_id).maybeSingle()
           : Promise.resolve({ data: null, error: null }),
-        supabase.from('categories').select('*').eq('restaurant_id', resData.id).order('sort_order'),
-        supabase.from('menu_section_headers').select('*').eq('restaurant_id', resData.id).order('sort_order')
+        fetchCategories(resData.id),
+        fetchSectionHeaders(resData.id)
       ]);
 
       setRestaurant(resData);
@@ -667,7 +668,7 @@ const App: React.FC = () => {
 
       // Cargar menu_items en background (el skeleton se muestra mientras tanto)
       const loadMenuItems = async () => {
-        const itemRes = await supabase.from('menu_items').select('*, variant_groups(*, variant_options(*))').eq('restaurant_id', resData.id).order('sort_order');
+        const itemRes = await fetchMenuItems(resData.id);
         let menuItemsData = itemRes.data || [];
         if (itemRes.error) {
           const fallback = await supabase.from('menu_items').select('*').eq('restaurant_id', resData.id).order('sort_order');
@@ -1323,11 +1324,7 @@ const App: React.FC = () => {
   const refreshMenuItems = useCallback(async () => {
     if (!restaurant?.id || !supabase) return;
     try {
-      const { data, error } = await supabase
-        .from('menu_items')
-        .select('*, variant_groups(*, variant_options(*))')
-        .eq('restaurant_id', restaurant.id)
-        .order('sort_order');
+      const { data, error } = await fetchMenuItems(restaurant.id);
       if (error) {
         const fallback = await supabase.from('menu_items').select('*').eq('restaurant_id', restaurant.id).order('sort_order');
         if (fallback.data) {
@@ -1567,10 +1564,10 @@ const App: React.FC = () => {
           const [restaurantRes, tableRes, categoriesRes, menuItemsRes, guestsRes, sectionHeadersRes] = await Promise.all([
             supabase.from('restaurants').select('*').eq('id', restaurantId).maybeSingle(),
             tableId ? supabase.from('tables').select('*').eq('id', tableId).maybeSingle() : Promise.resolve({ data: orderData.tables, error: null }),
-            supabase.from('categories').select('*').eq('restaurant_id', restaurantId).order('sort_order'),
-            supabase.from('menu_items').select('*, variant_groups(*, variant_options(*))').eq('restaurant_id', restaurantId).order('sort_order'),
+            fetchCategories(restaurantId),
+            fetchMenuItems(restaurantId),
             supabase.from('order_guests').select('*').eq('order_id', orderIdForLoad).order('position', { ascending: true }),
-            supabase.from('menu_section_headers').select('*').eq('restaurant_id', restaurantId).order('sort_order')
+            fetchSectionHeaders(restaurantId)
           ]);
 
           if (restaurantRes.error || !restaurantRes.data) {
@@ -1724,11 +1721,11 @@ const App: React.FC = () => {
             const restaurantId = orderData.tables.restaurant_id;
             const [restaurantRes, categoriesRes, menuItemsRes, guestsRes, tableRes, sectionHeadersRes] = await Promise.all([
               supabase.from('restaurants').select('*').eq('id', restaurantId).maybeSingle(),
-              supabase.from('categories').select('*').eq('restaurant_id', restaurantId).order('sort_order'),
-              supabase.from('menu_items').select('*, variant_groups(*, variant_options(*))').eq('restaurant_id', restaurantId).order('sort_order'),
+              fetchCategories(restaurantId),
+              fetchMenuItems(restaurantId),
               supabase.from('order_guests').select('*').eq('order_id', orderId).order('position', { ascending: true }),
               supabase.from('tables').select('*').eq('id', orderData.table_id).maybeSingle(),
-              supabase.from('menu_section_headers').select('*').eq('restaurant_id', restaurantId).order('sort_order')
+              fetchSectionHeaders(restaurantId)
             ]);
 
             const finalTableData = tableRes?.data || null;
@@ -2546,11 +2543,7 @@ const App: React.FC = () => {
     try {
       // Verificar disponibilidad y stock: primero en estado local, luego en BD (tiempo real)
       const localUnavailable = item.availability === false;
-      const { data: freshItem } = await supabase
-        .from('menu_items')
-        .select('availability, stock_quantity')
-        .eq('id', item.id)
-        .maybeSingle();
+      const freshItem = restaurant?.id ? await fetchItemAvailability(restaurant.id, item.id) : null;
 
       const rawAvail = freshItem?.availability;
       const dbUnavailable = rawAvail === false || rawAvail === 'false' || rawAvail === 0;

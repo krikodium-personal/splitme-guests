@@ -1,3 +1,4 @@
+import { contentOwnerFilter, appliesHere } from './menuScope';
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from './supabase';
 import { formatPrice } from './currency';
@@ -256,11 +257,13 @@ export const useLivePromotions = (restaurantId?: string | null): Map<string, Pro
     }
     let cancelled = false;
     (async () => {
-      const { data: promoData, error } = await supabase
+      const { data: rawPromos, error } = await (supabase as any)
         .from('promotions')
-        .select('*')
-        .eq('restaurant_id', restaurantId)
+        .select('*, promotion_locales(restaurant_id)')
+        .or(await contentOwnerFilter(restaurantId))
         .eq('active', true);
+      const promoData = (rawPromos || []).filter((p: any) =>
+        appliesHere(p.restaurant_id, (p.promotion_locales || []).map((x: any) => x.restaurant_id), restaurantId));
       if (cancelled) return;
       if (error) {
         console.warn('[DineSplit] Error al cargar promociones:', error);
@@ -405,10 +408,10 @@ export const useOrderBillDiscount = (orderId?: string | null, restaurantId?: str
     }
     let cancelled = false;
     (async () => {
-      const { data, error } = await supabase
+      const { data: raw, error } = await (supabase as any)
         .from('promotions')
-        .select('*')
-        .eq('restaurant_id', restaurantId)
+        .select('*, promotion_locales(restaurant_id)')
+        .or(await contentOwnerFilter(restaurantId))
         .eq('type', 'bill_tiers')
         .eq('active', true);
       if (cancelled) return;
@@ -416,6 +419,8 @@ export const useOrderBillDiscount = (orderId?: string | null, restaurantId?: str
         console.warn('[DineSplit] Error al cargar promos de cuenta:', error);
         return;
       }
+      const data = (raw || []).filter((p: any) =>
+        appliesHere(p.restaurant_id, (p.promotion_locales || []).map((x: any) => x.restaurant_id), restaurantId));
       setBillPromos((data || []) as Promotion[]);
     })();
     return () => { cancelled = true; };

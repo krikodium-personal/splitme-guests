@@ -1,4 +1,5 @@
 
+import { contentOwnerFilter, appliesHere } from '../lib/menuScope';
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Guest, MenuItem, MenuSectionHeader, OrderItem, VariantGroup, VariantOption } from '../types';
@@ -307,14 +308,16 @@ const MenuView: React.FC<MenuViewProps> = ({
 
   useEffect(() => {
     if (!restaurant?.id) return;
-    supabase
+    const rid = restaurant.id;
+    contentOwnerFilter(rid).then(owner => (supabase as any)
       .from('banners')
-      .select('id, image_url, title, description, target_category_id, placement, display_category_id, cta_menu_item_id, cta_label')
-      .eq('restaurant_id', restaurant.id)
+      .select('id, restaurant_id, image_url, title, description, target_category_id, placement, display_category_id, cta_menu_item_id, cta_label, banner_locales(restaurant_id)')
+      .or(owner)
       .eq('active', true)
-      .order('sort_order')
-      .then(({ data }) => {
-        if (data?.length) setAllBanners(data as MenuBanner[]);
+      .order('sort_order'))
+      .then(({ data }: any) => {
+        const rows = (data || []).filter((b: any) => appliesHere(b.restaurant_id, (b.banner_locales || []).map((x: any) => x.restaurant_id), rid));
+        if (rows.length) setAllBanners(rows as MenuBanner[]);
       });
   }, [restaurant?.id]);
 
