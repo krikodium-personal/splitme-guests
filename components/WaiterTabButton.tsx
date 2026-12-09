@@ -26,9 +26,12 @@ const clampY = (y: number) => Math.min(Math.max(y, EDGE_MARGIN), Math.max(EDGE_M
 interface WaiterTabButtonProps {
   waiter: { profile_photo_url?: string | null; nickname?: string | null; full_name?: string | null } | null;
   onClick: () => void;
+  /** Globo de ayuda (solo la primera vez): se ancla a la pestaña y la sigue si se arrastra. */
+  showTip?: boolean;
+  onDismissTip?: () => void;
 }
 
-const WaiterTabButton: React.FC<WaiterTabButtonProps> = ({ waiter, onClick }) => {
+const WaiterTabButton: React.FC<WaiterTabButtonProps> = ({ waiter, onClick, showTip = false, onDismissTip }) => {
   const name = waiter?.nickname?.trim() || waiter?.full_name?.trim().split(/\s+/)[0] || '';
 
   // La pestaña se puede arrastrar para arriba y para abajo para que no tape contenido; se recuerda dónde se dejó.
@@ -89,6 +92,26 @@ const WaiterTabButton: React.FC<WaiterTabButtonProps> = ({ waiter, onClick }) =>
   return (
     // La pestaña sobresale 2rem del borde de la columna para que, al entrar de más, siga tocando el borde
     <div className="fixed inset-y-0 inset-x-0 z-[70] mx-auto w-full max-w-md overflow-hidden pointer-events-none">
+      {showTip && (
+        <button
+          type="button"
+          onClick={onDismissTip}
+          aria-label="Cerrar sugerencia"
+          style={{ top: Math.max(y + TAB_HEIGHT / 2, 72), transform: 'translateY(-50%)' }}
+          className="pointer-events-auto absolute right-[5.25rem] max-w-[200px] text-left"
+        >
+          <div className="relative bg-white rounded-2xl px-4 py-3 shadow-2xl shadow-black/40">
+            <p className="text-[13px] font-semibold text-gray-800 leading-snug">
+              ¡Tocá la foto de tu mesero para pedirle lo que necesites sin necesidad de llamarlo!
+            </p>
+            {/* Flecha hacia la foto del mesero, centrada en la altura de la pestaña */}
+            <div
+              className="absolute -right-2 top-1/2 -translate-y-1/2"
+              style={{ width: 0, height: 0, borderTop: '8px solid transparent', borderBottom: '8px solid transparent', borderLeft: '10px solid white' }}
+            />
+          </div>
+        </button>
+      )}
       <button
         onClick={handleClick}
         onPointerDown={onPointerDown}

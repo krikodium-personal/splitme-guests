@@ -2390,36 +2390,13 @@ const MenuView: React.FC<MenuViewProps> = ({
       )}
       {waiter ? (
         <>
-          {/* Globo de ayuda — solo la primera vez */}
-          {showWaiterTip && waiterIntroDone && (
-            <button
-              onClick={() => {
-                localStorage.setItem('splitme_waiter_tip_seen', '1');
-                setShowWaiterTip(false);
-              }}
-              className="fixed bottom-[7.5rem] right-20 z-[71] max-w-[200px] text-left"
-              aria-label="Cerrar sugerencia"
-            >
-              <div className="relative bg-white rounded-2xl rounded-br-sm px-4 py-3 shadow-2xl shadow-black/40">
-                <p className="text-[13px] font-semibold text-gray-800 leading-snug">
-                  ¡Tocá la foto de tu mesero para pedirle lo que necesites sin necesidad de llamarlo!
-                </p>
-                {/* Flecha apuntando hacia el botón del mesero (abajo-derecha) */}
-                <div
-                  className="absolute -right-2 bottom-2"
-                  style={{
-                    width: 0, height: 0,
-                    borderTop: '8px solid transparent',
-                    borderBottom: '0px solid transparent',
-                    borderLeft: '12px solid white',
-                  }}
-                />
-              </div>
-            </button>
-          )}
-
           <WaiterTabButton
             waiter={waiter}
+            showTip={showWaiterTip && waiterIntroDone}
+            onDismissTip={() => {
+              localStorage.setItem('splitme_waiter_tip_seen', '1');
+              setShowWaiterTip(false);
+            }}
             onClick={() => {
               localStorage.setItem('splitme_waiter_tip_seen', '1');
               setShowWaiterTip(false);
