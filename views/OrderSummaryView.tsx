@@ -522,8 +522,8 @@ const OrderSummaryView: React.FC<OrderSummaryViewProps> = ({
                                 <span className="text-[10px] font-black text-green-400 price-amount">−${formatPrice(amount)} descontado</span>
                               </div>
                             </div>
-                            <div className="ml-[60px] flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2">
-                              <span className="material-symbols-outlined text-red-400 text-base mt-px">info</span>
+                            <div className="ml-[60px] flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2">
+                              <span className="material-symbols-outlined text-red-400 text-base leading-none">info</span>
                               <p className="text-[11px] leading-snug text-white/80">{cancelReasonText(rm)}</p>
                             </div>
                           </div>
@@ -635,8 +635,8 @@ const OrderSummaryView: React.FC<OrderSummaryViewProps> = ({
                                 <span className="text-[10px] font-black text-green-400 price-amount">−${formatPrice(amount)} descontado</span>
                               </div>
                             </div>
-                            <div className="flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2">
-                              <span className="material-symbols-outlined text-red-400 text-base mt-px">info</span>
+                            <div className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2">
+                              <span className="material-symbols-outlined text-red-400 text-base leading-none">info</span>
                               <p className="text-[11px] leading-snug text-white/80">{cancelReasonText(rm)}</p>
                             </div>
                           </div>
