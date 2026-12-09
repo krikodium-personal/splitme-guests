@@ -587,7 +587,7 @@ const App: React.FC = () => {
     };
 
     // Avisos recientes que el comensal no alcanzó a ver (p. ej. tenía la app cerrada)
-    const since = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+    const since = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
     (supabase as any)
       .from('order_item_removals')
       .select('id, guest_id, item_name, guest_message, created_at')
@@ -603,7 +603,8 @@ const App: React.FC = () => {
         (payload: any) => show(payload.new))
       .subscribe();
     return () => { supabase.removeChannel(ch); };
-  }, [activeOrderId]);
+    // activeGuestId: el comensal puede resolverse después del pedido; al cambiar se vuelven a evaluar los avisos
+  }, [activeOrderId, activeGuestId]);
   const dismissRemovalNotice = useCallback(() => {
     setRemovalNotice(n => {
       if (n && activeOrderId) {
