@@ -378,9 +378,20 @@ const App: React.FC = () => {
       supabase.from('order_items').select('*, menu_items(name)').eq('order_id', orderId),
       supabase.from('order_batches').select('*').eq('order_id', orderId).order('batch_number', { ascending: true })
     ]);
+    // Motivo y descuento de cada producto cancelado por el local
+    const cancelledRows = (itemsRes.data || []).filter((i: any) => i.status === 'cancelado');
+    let cancelByItem: Record<string, any> = {};
+    if (cancelledRows.length > 0) {
+      const { data: rms } = await (supabase as any)
+        .from('order_item_removals')
+        .select('order_item_id, item_name, reason_code, reason_text, guest_message, amount')
+        .eq('order_id', orderId)
+        .not('order_item_id', 'is', null);
+      (rms || []).forEach((r: any) => { cancelByItem[r.order_item_id] = r; });
+    }
 
     if (itemsRes.data) {
-      setCancelledItems(itemsRes.data.filter((i: any) => i.status === 'cancelado'));
+      setCancelledItems(cancelledRows.map((i: any) => ({ ...i, _cancel: cancelByItem[i.id] })));
       const itemsFromDB: OrderItem[] = itemsRes.data.filter((i: any) => i.status !== 'cancelado').map(item => {
         // Cargar extras y removed_ingredients desde columnas separadas o desde notes (retrocompatibilidad)
         let extras: string[] = [];
@@ -643,6 +654,10 @@ const App: React.FC = () => {
             void fetchOrderItemsFromDB(activeOrderId);
           }, 400);
         }
+      )
+      .on('postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'order_item_removals', filter: `order_id=eq.${activeOrderId}` },
+        () => { void fetchOrderItemsFromDB(activeOrderId); }
       )
       .subscribe();
 
@@ -2937,6 +2952,7 @@ const App: React.FC = () => {
           <OrderSummaryView 
             guests={guests} 
             cart={cart} 
+            cancelledItems={cancelledItems}
             batches={batches} 
             onBack={() => navigateToView('MENU')} 
             onNavigateToCategory={(gId, cat) => { 

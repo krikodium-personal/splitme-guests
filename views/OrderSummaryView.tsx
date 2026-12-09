@@ -50,6 +50,8 @@ const getServiceTime = (createdAt: string | undefined, servedAt: string | undefi
 interface OrderSummaryViewProps {
   guests: Guest[];
   cart: OrderItem[];
+  /** Productos que el local canceló: se muestran tachados, con el motivo y el descuento. */
+  cancelledItems?: any[];
   batches: OrderBatch[];
   onBack: () => void;
   onNavigateToCategory: (guestId: string, category: string) => void;
@@ -78,7 +80,7 @@ interface OrderSummaryViewProps {
 }
 
 const OrderSummaryView: React.FC<OrderSummaryViewProps> = ({ 
-  guests, cart, batches, onBack, onSendGroup, onPay, sendingGroup = null, onUpdateQuantity, onRemoveItemFromBatch, onDiscardUnsent, onGoToMenu, onCloseTable, alreadyPaidTotal = 0, menuItems, categories, currentGuestId, waiter, tableNumber, activeOrderId, restaurant, billDiscount
+  guests, cart, cancelledItems = [], batches, onBack, onSendGroup, onPay, sendingGroup = null, onUpdateQuantity, onRemoveItemFromBatch, onDiscardUnsent, onGoToMenu, onCloseTable, alreadyPaidTotal = 0, menuItems, categories, currentGuestId, waiter, tableNumber, activeOrderId, restaurant, billDiscount
 }) => {
   const getItemImageUrl = (imageUrl?: string | null) => (imageUrl || '').trim() || restaurant?.logo_url || '';
   const [isWaiterModalOpen, setIsWaiterModalOpen] = useState(false);
@@ -194,11 +196,12 @@ const OrderSummaryView: React.FC<OrderSummaryViewProps> = ({
     const result = batches
       .map(batch => ({
         ...batch,
-        items: confirmedItems.filter(i => i.batch_id === batch.id)
+        items: confirmedItems.filter(i => i.batch_id === batch.id),
+        cancelled: cancelledItems.filter(c => c.batch_id === batch.id)
       }))
       .filter(b => {
         // Solo incluir batches que tengan items confirmados y que NO sean 'CREADO'
-        const hasItems = b.items.length > 0;
+        const hasItems = b.items.length > 0 || b.cancelled.length > 0;
         const isNotCreated = b.status?.toUpperCase() !== 'CREADO';
         console.log("[OrderSummaryView] Batch #", b.batch_number, "status:", b.status, "hasItems:", hasItems, "isNotCreated:", isNotCreated);
         return hasItems && isNotCreated;
@@ -206,7 +209,7 @@ const OrderSummaryView: React.FC<OrderSummaryViewProps> = ({
       .reverse(); // Recientes arriba
     console.log("[OrderSummaryView] confirmedByBatch result:", result.map(b => ({ batch_number: b.batch_number, status: b.status, itemsCount: b.items.length })));
     return result;
-  }, [batches, confirmedItems]);
+  }, [batches, confirmedItems, cancelledItems]);
 
   // Enviados a cocina pero todavía no servidos (ENVIADO, PREPARANDO, LISTO...)
   const unservedItems = useMemo(
@@ -496,6 +499,31 @@ const OrderSummaryView: React.FC<OrderSummaryViewProps> = ({
                                 ))}
                               </div>
                             )}
+                          </div>
+                        );
+                      })}
+                      {batch.cancelled.map((c: any) => {
+                        const dish = menuItems.find(m => m.id === c.menu_item_id);
+                        const rm = c._cancel;
+                        const amount = rm?.amount != null ? Number(rm.amount) : (Number(c.unit_price) || 0) * (Number(c.quantity) || 1);
+                        return (
+                          <div key={c.id} className="p-4 flex flex-col gap-3 bg-red-500/[0.04]">
+                            <div className="flex items-center gap-4">
+                              <div className="size-11 rounded-xl bg-cover bg-center shrink-0 grayscale opacity-30 border border-white/5 bg-white/5" style={{ backgroundImage: getItemImageUrl(dish?.image_url) ? `url('${getItemImageUrl(dish?.image_url)}')` : undefined }}></div>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-bold text-white/40 line-through decoration-red-400/70 decoration-2">{dish?.name || rm?.item_name || 'Producto'}</p>
+                                <p className="text-white/30 text-[10px] font-black uppercase tracking-widest line-through">Cantidad: {c.quantity}</p>
+                                <span className="inline-block mt-1 text-[9px] font-black uppercase tracking-widest text-red-400 border border-red-500/40 bg-red-500/10 rounded-md px-1.5 py-0.5">Cancelado</span>
+                              </div>
+                              <div className="flex flex-col items-end shrink-0 leading-tight">
+                                <span className="text-[15px] font-semibold text-white/30 line-through price-amount">${formatPrice(amount)}</span>
+                                <span className="text-[10px] font-black text-green-400 price-amount">−${formatPrice(amount)} descontado</span>
+                              </div>
+                            </div>
+                            <div className="ml-[60px] flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2">
+                              <span className="material-symbols-outlined text-red-400 text-base mt-px">info</span>
+                              <p className="text-[11px] leading-snug text-white/80">{rm?.guest_message || 'El local canceló este producto.'}</p>
+                            </div>
                           </div>
                         );
                       })}
