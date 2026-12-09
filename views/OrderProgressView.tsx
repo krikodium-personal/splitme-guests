@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { cancelReasonText } from '../lib/removalReason';
 import { supabase } from '../lib/supabase';
 import { OrderItem, OrderBatch, MenuItem } from '../types';
 import { formatPrice } from './MenuView';
@@ -368,13 +369,13 @@ const OrderProgressView: React.FC<OrderProgressViewProps> = ({
                               name: rm?.item_name || dishName || 'Producto',
                               quantity: c.quantity,
                               amount: rm?.amount ?? (c.unit_price != null ? Number(c.unit_price) * (c.quantity ?? 1) : null),
-                              message: rm?.guest_message || 'El local canceló este producto.',
+                              message: cancelReasonText(rm),
                             };
                           }),
                         // Cancelaciones antiguas, de cuando el producto se borraba del pedido
                         ...removals
                           .filter(r => !r.order_item_id && r.batch_id === batch.id)
-                          .map(r => ({ key: r.id, menu_item_id: r.menu_item_id, name: r.item_name, quantity: r.quantity, amount: r.amount, message: r.guest_message })),
+                          .map(r => ({ key: r.id, menu_item_id: r.menu_item_id, name: r.item_name, quantity: r.quantity, amount: r.amount, message: cancelReasonText(r) })),
                       ].map(r => {
                         const dish = menuItems.find(m => m.id === r.menu_item_id);
                         return (

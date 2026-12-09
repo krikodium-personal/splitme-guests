@@ -1,5 +1,6 @@
 import { fetchCategories, fetchSectionHeaders, fetchMenuItems, fetchItemAvailability } from './lib/menuScope';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
+import { trimApology } from './lib/removalReason';
 import { Routes, Route, useNavigate, useLocation, Navigate, useSearchParams } from 'react-router-dom';
 import { supabase } from './lib/supabase';
 import { AppView, Guest, OrderGuestCharge, OrderItem, MenuItem, MenuSectionHeader, OrderBatch, PaymentScope } from './types';
@@ -598,7 +599,7 @@ const App: React.FC = () => {
     const isMine = (r: any) => !r.guest_id || String(r.guest_id) === String(activeGuestIdRef.current);
     const show = (r: any) => {
       if (!isMine(r) || readSeen().includes(r.id)) return;
-      setRemovalNotice({ id: r.id, message: r.guest_message, item: r.item_name });
+      setRemovalNotice({ id: r.id, message: trimApology(r.guest_message), item: r.item_name });
     };
 
     // Avisos recientes que el comensal no alcanzó a ver (p. ej. tenía la app cerrada)

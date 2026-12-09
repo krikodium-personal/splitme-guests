@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
+import { cancelReasonText } from '../lib/removalReason';
 import { Guest, OrderItem, MenuItem, OrderBatch, PaymentScope } from '../types';
 import { formatPrice } from './MenuView';
 import { getInitials, getGuestColor } from './GuestInfoView';
@@ -523,7 +524,7 @@ const OrderSummaryView: React.FC<OrderSummaryViewProps> = ({
                             </div>
                             <div className="ml-[60px] flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2">
                               <span className="material-symbols-outlined text-red-400 text-base mt-px">info</span>
-                              <p className="text-[11px] leading-snug text-white/80">{rm?.guest_message || 'El local canceló este producto.'}</p>
+                              <p className="text-[11px] leading-snug text-white/80">{cancelReasonText(rm)}</p>
                             </div>
                           </div>
                         );
@@ -636,7 +637,7 @@ const OrderSummaryView: React.FC<OrderSummaryViewProps> = ({
                             </div>
                             <div className="flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2">
                               <span className="material-symbols-outlined text-red-400 text-base mt-px">info</span>
-                              <p className="text-[11px] leading-snug text-white/80">{rm?.guest_message || 'El local canceló este producto.'}</p>
+                              <p className="text-[11px] leading-snug text-white/80">{cancelReasonText(rm)}</p>
                             </div>
                           </div>
                         );
