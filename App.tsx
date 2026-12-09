@@ -2844,8 +2844,8 @@ const App: React.FC = () => {
   return (
     <>
       {removalNotice && (
-        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[210] w-[90%] max-w-sm animate-fade-in-up">
-          <div className="bg-white text-slate-900 p-4 rounded-2xl shadow-2xl flex items-start gap-3 border-2 border-red-500">
+        <div className="fixed inset-x-0 top-6 z-[210] flex justify-center px-4 pointer-events-none">
+          <div className="pointer-events-auto w-full max-w-sm bg-white text-slate-900 p-4 rounded-2xl shadow-2xl flex items-start gap-3 border-2 border-red-500 animate-fade-in-up">
             <span className="material-symbols-outlined text-red-600 mt-0.5">info</span>
             <div className="flex-1">
               <p className="text-[10px] font-black uppercase tracking-widest text-red-600">Aviso del local</p>
@@ -2858,8 +2858,8 @@ const App: React.FC = () => {
         </div>
       )}
       {showReadyToast && (
-        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[200] w-[90%] max-w-sm animate-fade-in-up">
-          <div className="bg-primary text-background-dark p-4 rounded-2xl shadow-2xl flex items-center gap-4 border border-white/20">
+        <div className="fixed inset-x-0 top-6 z-[200] flex justify-center px-4 pointer-events-none">
+          <div className="pointer-events-auto w-full max-w-sm bg-primary text-background-dark p-4 rounded-2xl shadow-2xl flex items-center gap-4 border border-white/20 animate-fade-in-up">
             <span className="material-symbols-outlined text-background-dark font-black animate-bounce">notifications_active</span>
             <div className="flex-1">
               <p className="text-[10px] font-black uppercase tracking-widest opacity-60">Aviso de Cocina</p>
