@@ -126,7 +126,10 @@ const WaiterTabButton: React.FC<WaiterTabButtonProps> = ({ waiter, onClick, show
           <img
             src={waiter?.profile_photo_url || DEFAULT_WAITER_PHOTO}
             alt={waiter?.nickname || waiter?.full_name || 'Mesero'}
-            className="w-full h-full object-cover"
+            // La foto no se arrastra sola (el navegador la agarraría en vez de mover la pestaña)
+            draggable={false}
+            onDragStart={e => e.preventDefault()}
+            className="w-full h-full object-cover pointer-events-none select-none [-webkit-user-drag:none] [-webkit-touch-callout:none]"
           />
         </span>
         <span className={`block overflow-hidden max-w-0 opacity-0 ${playIntro ? 'motion-safe:animate-waiter-tab-text' : ''}`}>
