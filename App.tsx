@@ -573,6 +573,50 @@ const App: React.FC = () => {
     return () => { if (batchChannelRef.current) supabase.removeChannel(batchChannelRef.current); };
   }, [activeOrderId]);
 
+  // Aviso cuando el local quita un producto del pedido (con el motivo). Solo lo ve el comensal que lo pidió.
+  const [removalNotice, setRemovalNotice] = useState<{ id: string; message: string; item: string } | null>(null);
+  useEffect(() => {
+    if (!activeOrderId || !supabase) return;
+    const seenKey = `splitme_removals_seen_${activeOrderId}`;
+    const readSeen = (): string[] => { try { return JSON.parse(localStorage.getItem(seenKey) || '[]'); } catch { return []; } };
+    const markSeen = (id: string) => { try { localStorage.setItem(seenKey, JSON.stringify([...readSeen(), id].slice(-50))); } catch { /* sin storage */ } };
+    const isMine = (r: any) => !r.guest_id || String(r.guest_id) === String(activeGuestIdRef.current);
+    const show = (r: any) => {
+      if (!isMine(r) || readSeen().includes(r.id)) return;
+      setRemovalNotice({ id: r.id, message: r.guest_message, item: r.item_name });
+    };
+
+    // Avisos recientes que el comensal no alcanzó a ver (p. ej. tenía la app cerrada)
+    const since = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+    (supabase as any)
+      .from('order_item_removals')
+      .select('id, guest_id, item_name, guest_message, created_at')
+      .eq('order_id', activeOrderId)
+      .gte('created_at', since)
+      .order('created_at', { ascending: true })
+      .then(({ data }: any) => { (data || []).forEach(show); });
+
+    const ch = supabase
+      .channel(`removals-${activeOrderId}`)
+      .on('postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'order_item_removals', filter: `order_id=eq.${activeOrderId}` },
+        (payload: any) => show(payload.new))
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [activeOrderId]);
+  const dismissRemovalNotice = useCallback(() => {
+    setRemovalNotice(n => {
+      if (n && activeOrderId) {
+        const key = `splitme_removals_seen_${activeOrderId}`;
+        try {
+          const seen = JSON.parse(localStorage.getItem(key) || '[]');
+          localStorage.setItem(key, JSON.stringify([...seen, n.id].slice(-50)));
+        } catch { /* sin storage */ }
+      }
+      return null;
+    });
+  }, [activeOrderId]);
+
   // Suscripción real-time para actualizar el cart cuando otros comensales agregan items
   useEffect(() => {
     if (!activeOrderId || !supabase) return;
@@ -2794,6 +2838,20 @@ const App: React.FC = () => {
 
   return (
     <>
+      {removalNotice && (
+        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[210] w-[90%] max-w-sm animate-fade-in-up">
+          <div className="bg-white text-slate-900 p-4 rounded-2xl shadow-2xl flex items-start gap-3 border-2 border-red-500">
+            <span className="material-symbols-outlined text-red-600 mt-0.5">info</span>
+            <div className="flex-1">
+              <p className="text-[10px] font-black uppercase tracking-widest text-red-600">Aviso del local</p>
+              <p className="text-sm font-semibold leading-snug">{removalNotice.message}</p>
+            </div>
+            <button onClick={dismissRemovalNotice} className="opacity-50 hover:opacity-100" aria-label="Cerrar aviso">
+              <span className="material-symbols-outlined">close</span>
+            </button>
+          </div>
+        </div>
+      )}
       {showReadyToast && (
         <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[200] w-[90%] max-w-sm animate-fade-in-up">
           <div className="bg-primary text-background-dark p-4 rounded-2xl shadow-2xl flex items-center gap-4 border border-white/20">
