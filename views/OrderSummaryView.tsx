@@ -185,10 +185,11 @@ const OrderSummaryView: React.FC<OrderSummaryViewProps> = ({
       return {
         guest,
         items: guestItems,
+        cancelled: cancelledItems.filter(c => c.guest_id === guest.id),
         total: guestTotal
       };
-    }).filter(group => group.items.length > 0);
-  }, [guests, cart, menuItems]);
+    }).filter(group => group.items.length > 0 || group.cancelled.length > 0);
+  }, [guests, cart, cancelledItems, menuItems]);
 
   // Agrupación dinámica por Lote (Batch) usando el estado real de DB
   const confirmedByBatch = useMemo(() => {
@@ -547,7 +548,7 @@ const OrderSummaryView: React.FC<OrderSummaryViewProps> = ({
             {/* VISTA: PEDIDOS DE LOS COMENSALES */}
             {itemsByGuest.length > 0 ? (
               <div className="space-y-6 animate-fade-in">
-                {itemsByGuest.map(({ guest, items, total }) => (
+                {itemsByGuest.map(({ guest, items, cancelled, total }) => (
                   <div key={guest.id} className="bg-surface-dark rounded-3xl p-5 border border-white/5 shadow-lg">
                     {/* Header del comensal */}
                     <div className="flex items-center justify-between mb-4 pb-4 border-b border-white/5">
@@ -612,6 +613,31 @@ const OrderSummaryView: React.FC<OrderSummaryViewProps> = ({
                                 ))}
                               </div>
                             )}
+                          </div>
+                        );
+                      })}
+                      {cancelled.map((c: any) => {
+                        const dish = menuItems.find(m => m.id === c.menu_item_id);
+                        const rm = c._cancel;
+                        const amount = rm?.amount != null ? Number(rm.amount) : (Number(c.unit_price) || 0) * (Number(c.quantity) || 1);
+                        return (
+                          <div key={c.id} className="flex flex-col gap-2 rounded-2xl bg-red-500/[0.04] p-2 -mx-2">
+                            <div className="flex items-start gap-4">
+                              <div className="size-14 rounded-xl bg-cover bg-center shrink-0 border border-white/5 bg-white/5 grayscale opacity-40" style={{ backgroundImage: getItemImageUrl(dish?.image_url) ? `url("${getItemImageUrl(dish?.image_url).replace(/"/g, '\\"')}")` : undefined }}></div>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-bold text-white/40 line-through decoration-red-400/70 decoration-2">{dish?.name || rm?.item_name || 'Producto'}</p>
+                                <p className="text-white/30 text-[10px] font-black uppercase tracking-widest line-through">Cantidad: {c.quantity}</p>
+                                <span className="inline-block mt-1 text-[9px] font-black uppercase tracking-widest text-red-400 border border-red-500/40 bg-red-500/10 rounded-md px-1.5 py-0.5">Cancelado</span>
+                              </div>
+                              <div className="flex flex-col items-end shrink-0 leading-tight">
+                                <span className="text-sm font-semibold text-white/30 line-through price-amount">${formatPrice(amount)}</span>
+                                <span className="text-[10px] font-black text-green-400 price-amount">−${formatPrice(amount)} descontado</span>
+                              </div>
+                            </div>
+                            <div className="flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2">
+                              <span className="material-symbols-outlined text-red-400 text-base mt-px">info</span>
+                              <p className="text-[11px] leading-snug text-white/80">{rm?.guest_message || 'El local canceló este producto.'}</p>
+                            </div>
                           </div>
                         );
                       })}
