@@ -1158,10 +1158,10 @@ const MenuView: React.FC<MenuViewProps> = ({
     return groups;
   }, [filteredItems, sectionHeaders, selectedSubcategory]);
 
+  // Solo se muestra si hay algún dato cargado: un valor 0 o vacío en todos los campos es "sin datos", no "0 calorías"
   const hasNutritionalInfo = (item: MenuItem) => {
-    return item.calories !== null || item.protein_g !== null || item.total_fat_g !== null || 
-           item.sat_fat_g !== null || item.carbs_g !== null || item.sugars_g !== null || 
-           item.fiber_g !== null || item.sodium_mg !== null;
+    return [item.calories, item.protein_g, item.total_fat_g, item.sat_fat_g, item.carbs_g, item.sugars_g, item.fiber_g, item.sodium_mg]
+      .some(v => Number(v) > 0);
   };
 
   const hasCustomization = (item: MenuItem) => {
