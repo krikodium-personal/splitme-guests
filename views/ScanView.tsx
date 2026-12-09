@@ -104,8 +104,7 @@ const ScanView: React.FC<ScanViewProps> = ({ onNext, restaurantName }) => {
       <div className="relative z-10 flex flex-col flex-1">
 
         {/* Header */}
-        <div className="flex items-center justify-between px-6 pt-14 pb-4">
-          <h1 className="text-white text-2xl font-bold tracking-tight">Gustati.app</h1>
+        <div className="flex items-center justify-end px-6 pt-14 pb-4">
           <button className="size-10 flex items-center justify-center rounded-full bg-white/10 border border-white/10 text-white/60">
             <span className="material-symbols-outlined text-[20px]">help</span>
           </button>
@@ -178,8 +177,9 @@ const ScanView: React.FC<ScanViewProps> = ({ onNext, restaurantName }) => {
 
         </div>
 
-        {/* Footer versión */}
-        <footer className="py-5 flex justify-center">
+        {/* Footer: la plataforma va discreta abajo; el comensal está en un restaurante y no debe confundirse con su nombre */}
+        <footer className="py-5 flex flex-col items-center gap-1">
+          <span className="text-white/40 text-[11px] font-medium tracking-wide">Powered by Gustati.app</span>
           <span className="text-white/20 text-[10px] font-medium tracking-widest">v{__APP_VERSION__}</span>
         </footer>
       </div>
