@@ -1920,14 +1920,6 @@ const MenuView: React.FC<MenuViewProps> = ({
 
                 <p className="text-text-secondary leading-relaxed mb-8">{showDetail.description}</p>
 
-                <UpsellStrip
-                  items={pdpUpsells}
-                  addingIds={addingItems}
-                  getItemImageUrl={getItemImageUrl}
-                  onAdd={handleUpsellAdd}
-                  onOpen={(item) => { setUpsell(null); handleOpenPdp(item); }}
-                />
-
                 {/* Variantes: selection=individual (dropdown) o selection=multiple (checkboxes) */}
                 {hasVariants && (
                   <div className="mb-6 space-y-4">
@@ -2142,6 +2134,14 @@ const MenuView: React.FC<MenuViewProps> = ({
                       </div>
                     </div>
                   )}
+                  {/* Sugerencias: van después de las opciones del plato para no confundirse con ellas */}
+                  <UpsellStrip
+                    items={pdpUpsells}
+                    addingIds={addingItems}
+                    getItemImageUrl={getItemImageUrl}
+                    onAdd={handleUpsellAdd}
+                    onOpen={(item) => { setUpsell(null); handleOpenPdp(item); }}
+                  />
                   {hasNutritionalInfo(showDetail) && (
                     <div className="bg-background-dark/30 rounded-[2.5rem] p-6 border border-white/5">
                       <div className="flex items-center gap-2 mb-5"><span className="material-symbols-outlined text-primary text-xl">nutrition</span><h3 className="text-[13px] font-semibold text-white/70">Información Nutricional</h3></div>
