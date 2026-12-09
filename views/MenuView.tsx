@@ -247,6 +247,9 @@ const MenuView: React.FC<MenuViewProps> = ({
   const location = useLocation();
   
   const [showDetail, setShowDetail] = useState<MenuItem | null>(null);
+  // Información nutricional: siempre arranca colapsada al abrir un plato
+  const [nutritionOpen, setNutritionOpen] = useState(false);
+  useEffect(() => { setNutritionOpen(false); }, [showDetail?.id]);
   const [isManageGuestsOpen, setIsManageGuestsOpen] = useState(false);
   const [selectedExtras, setSelectedExtras] = useState<string[]>([]);
   const [selectedIngredientsToRemove, setSelectedIngredientsToRemove] = useState<string[]>([]);
@@ -2144,7 +2147,17 @@ const MenuView: React.FC<MenuViewProps> = ({
                   />
                   {hasNutritionalInfo(showDetail) && (
                     <div className="bg-background-dark/30 rounded-[2.5rem] p-6 border border-white/5">
-                      <div className="flex items-center gap-2 mb-5"><span className="material-symbols-outlined text-primary text-xl">nutrition</span><h3 className="text-[13px] font-semibold text-white/70">Información Nutricional</h3></div>
+                      <button
+                        type="button"
+                        onClick={() => setNutritionOpen(o => !o)}
+                        aria-expanded={nutritionOpen}
+                        className={`w-full flex items-center gap-2 text-left ${nutritionOpen ? 'mb-5' : ''}`}
+                      >
+                        <span className="material-symbols-outlined text-primary text-xl">nutrition</span>
+                        <h3 className="text-[13px] font-semibold text-white/70 flex-1">Información Nutricional</h3>
+                        <span className={`material-symbols-outlined text-white/50 text-xl transition-transform ${nutritionOpen ? 'rotate-180' : ''}`}>expand_more</span>
+                      </button>
+                      {nutritionOpen && (
                       <div className="grid grid-cols-2 gap-y-8 gap-x-4">
                         <NutritionalItem label="Calorías" value={showDetail.calories} unit="kcal" isPrimary />
                         <NutritionalItem label="Proteínas" value={showDetail.protein_g} unit="g" />
@@ -2155,6 +2168,7 @@ const MenuView: React.FC<MenuViewProps> = ({
                         <NutritionalItem label="Fibra" value={showDetail.fiber_g} unit="g" />
                         <NutritionalItem label="Sodio" value={showDetail.sodium_mg} unit="mg" />
                       </div>
+                      )}
                     </div>
                   )}
                 </div>
