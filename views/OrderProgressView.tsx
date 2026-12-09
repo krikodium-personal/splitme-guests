@@ -72,6 +72,27 @@ const OrderProgressView: React.FC<OrderProgressViewProps> = ({
   const orderId = activeOrderId;
   const orderChannelRef = useRef<any>(null);
   const batchesChannelRef = useRef<any>(null);
+  // Productos que el local quitó del pedido: se siguen mostrando tachados, con el motivo y el monto descontado
+  const [removals, setRemovals] = useState<any[]>([]);
+  useEffect(() => {
+    const oid = activeOrderId;
+    if (!oid) return;
+    const load = async () => {
+      const { data } = await (supabase as any)
+        .from('order_item_removals')
+        .select('*')
+        .eq('order_id', oid)
+        .order('created_at', { ascending: true });
+      if (data) setRemovals(data);
+    };
+    load();
+    const ch = supabase
+      .channel(`removals-view-${oid}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'order_item_removals', filter: `order_id=eq.${oid}` },
+        (payload: any) => setRemovals(prev => prev.some(r => r.id === payload.new.id) ? prev : [...prev, payload.new]))
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [activeOrderId]);
 
   // 1. Fetch Inicial de Batches al montar
   useEffect(() => {
@@ -224,7 +245,8 @@ const OrderProgressView: React.FC<OrderProgressViewProps> = ({
                 // No mostrar batches con status='CREADO' que estén vacíos (sin productos)
                 const items = groupedItems[batch.id] || [];
                 const batchStatus = batch.status.toUpperCase();
-                if ((batchStatus === 'CREADO' || batchStatus === 'ENVIADO') && items.length === 0) {
+                const hasRemovals = removals.some(r => r.batch_id === batch.id);
+                if ((batchStatus === 'CREADO' || batchStatus === 'ENVIADO') && items.length === 0 && !hasRemovals) {
                   return false;
                 }
                 // Solo mostrar batches que ya fueron enviados (ENVIADO, PREPARANDO, LISTO, SERVIDO)
@@ -332,7 +354,33 @@ const OrderProgressView: React.FC<OrderProgressViewProps> = ({
                           </div>
                         );
                       })}
-                      {items.length === 0 && (
+                      {removals.filter(r => r.batch_id === batch.id).map(r => {
+                        const dish = menuItems.find(m => m.id === r.menu_item_id);
+                        return (
+                          <div key={r.id} className="p-4 flex flex-col gap-3 bg-red-500/[0.04]">
+                            <div className="flex items-center gap-4">
+                              <div className="size-14 rounded-xl bg-center bg-cover border border-white/5 shrink-0 grayscale opacity-50" style={{ backgroundImage: dish?.image_url ? `url('${dish.image_url}')` : undefined }}></div>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-bold text-white/40 line-through decoration-red-400/70 decoration-2">{r.item_name}</p>
+                                <p className="text-text-secondary text-[10px] font-medium line-through">Cantidad: {r.quantity}</p>
+                              </div>
+                              <div className="flex flex-col items-end shrink-0 leading-tight">
+                                {r.amount != null && (
+                                  <>
+                                    <span className="text-xs font-black price-amount text-white/30 line-through">${formatPrice(Number(r.amount))}</span>
+                                    <span className="text-[10px] font-black text-green-400 price-amount">−${formatPrice(Number(r.amount))} descontado</span>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                            <div className="ml-[72px] flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2">
+                              <span className="material-symbols-outlined text-red-400 text-base mt-px">info</span>
+                              <p className="text-[11px] leading-snug text-white/80">{r.guest_message}</p>
+                            </div>
+                          </div>
+                        );
+                      })}
+                      {items.length === 0 && !removals.some(r => r.batch_id === batch.id) && (
                         <div className="p-6 text-center text-white/20 italic text-[10px] uppercase font-black">
                           Cargando platos de este envío...
                         </div>
