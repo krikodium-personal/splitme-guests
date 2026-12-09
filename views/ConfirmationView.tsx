@@ -355,12 +355,12 @@ const ConfirmationView: React.FC<ConfirmationViewProps> = ({ onRestart, onBackTo
  const shareUrlWithGuest = orderIdToUse 
  ? `${shareUrl}?orderId=${orderIdToUse}&guestId=${guestId}`
  : `${shareUrl}?guestId=${guestId}`;
- const text = `¡Hola ${guestName}! Esta es tu parte de la cuenta en Gustati: $${formatPrice(amount)}. Puedes pagar aquí: ${shareUrlWithGuest}`;
+ const text = `¡Hola ${guestName}! Esta es tu parte de la cuenta en Gustati.app: $${formatPrice(amount)}. Puedes pagar aquí: ${shareUrlWithGuest}`;
  
  if (navigator.share) {
  try {
  await navigator.share({
- title: 'Gustati - Pagar mi parte',
+ title: 'Gustati.app - Pagar mi parte',
  // El link ya va dentro del texto: si se manda también como `url`, algunas apps lo pegan dos veces
  text: text,
  });

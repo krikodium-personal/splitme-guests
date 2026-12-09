@@ -105,7 +105,7 @@ const ScanView: React.FC<ScanViewProps> = ({ onNext, restaurantName }) => {
 
         {/* Header */}
         <div className="flex items-center justify-between px-6 pt-14 pb-4">
-          <h1 className="text-white text-2xl font-bold tracking-tight">Gustati</h1>
+          <h1 className="text-white text-2xl font-bold tracking-tight">Gustati.app</h1>
           <button className="size-10 flex items-center justify-center rounded-full bg-white/10 border border-white/10 text-white/60">
             <span className="material-symbols-outlined text-[20px]">help</span>
           </button>
