@@ -132,6 +132,13 @@ const WaiterTabButton: React.FC<WaiterTabButtonProps> = ({ waiter, onClick, show
             className="w-full h-full object-cover pointer-events-none select-none [-webkit-user-drag:none] [-webkit-touch-callout:none]"
           />
         </span>
+        {/* Indicador de que la pestaña se arrastra en vertical: queda en la franja dorada visible junto al borde */}
+        <span
+          aria-hidden="true"
+          className="material-symbols-outlined pointer-events-none absolute right-8 top-1/2 -translate-y-1/2 text-[18px] leading-none text-black/55"
+        >
+          unfold_more
+        </span>
         <span className={`block overflow-hidden max-w-0 opacity-0 ${playIntro ? 'motion-safe:animate-waiter-tab-text' : ''}`}>
           <span className="block w-[11.5rem] pl-3 pr-2 text-left text-black leading-tight">
             <span className="block text-[13px] font-black truncate">{name ? `Hola, soy ${name}` : 'Hola, soy tu mesero'}</span>
