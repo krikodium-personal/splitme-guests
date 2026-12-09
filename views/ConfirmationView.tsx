@@ -46,11 +46,12 @@ const ConfirmationView: React.FC<ConfirmationViewProps> = ({ onRestart, onBackTo
  // Lo enviado que todavía no se sirvió no se cobra hasta que llegue a la mesa
  const { data: batchRows } = await supabase
  .from('order_batches')
- .select('status, order_items(unit_price, quantity)')
+ .select('status, order_items(unit_price, quantity, status)')
  .eq('order_id', activeOrderId);
  const servedGross = (batchRows || [])
  .filter((b: any) => (b.status || '').trim().toUpperCase() === 'SERVIDO')
  .flatMap((b: any) => b.order_items || [])
+ .filter((it: any) => it.status !== 'cancelado')
  .reduce((sum: number, it: any) => sum + (Number(it.unit_price) || 0) * (Number(it.quantity) || 1), 0);
  const servedPayable = Math.min(orderTotal, Math.round(servedGross * (1 - (Number(orderRow?.discount_percent) || 0) / 100)));
  setTotalAmount(servedPayable);

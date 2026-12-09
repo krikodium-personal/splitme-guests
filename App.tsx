@@ -368,6 +368,9 @@ const App: React.FC = () => {
     return activeSplitData?.find(s => s.id === guestId)?.charge_id || null;
   }, [activeSplitData, activeGuestId, chargeIdParam, guestIdParam, paymentChargeId]);
 
+  // Productos que el local canceló: no suman al total, pero se siguen mostrando en el pedido (tachados, con el motivo)
+  const [cancelledItems, setCancelledItems] = useState<any[]>([]);
+
   const fetchOrderItemsFromDB = useCallback(async (orderId: string) => {
     if (!supabase) return;
     
@@ -377,7 +380,8 @@ const App: React.FC = () => {
     ]);
 
     if (itemsRes.data) {
-      const itemsFromDB: OrderItem[] = itemsRes.data.map(item => {
+      setCancelledItems(itemsRes.data.filter((i: any) => i.status === 'cancelado'));
+      const itemsFromDB: OrderItem[] = itemsRes.data.filter((i: any) => i.status !== 'cancelado').map(item => {
         // Cargar extras y removed_ingredients desde columnas separadas o desde notes (retrocompatibilidad)
         let extras: string[] = [];
         let removedIngredients: string[] = [];
@@ -3015,6 +3019,7 @@ const App: React.FC = () => {
             tableNumber={currentTable?.table_number} 
             menuItems={menuItems}
             categories={categories}
+            cancelledItems={cancelledItems}
           />
         } />
         <Route path="/split-status" element={

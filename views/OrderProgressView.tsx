@@ -57,10 +57,12 @@ interface OrderProgressViewProps {
   tableNumber?: number;
   menuItems: MenuItem[];
   categories?: { id: string; name: string; parent_id?: string | null }[];
+  /** Filas de order_items con status 'cancelado': se muestran tachadas. */
+  cancelledItems?: any[];
 }
 
 const OrderProgressView: React.FC<OrderProgressViewProps> = ({ 
-  cart, batches: initialBatches, activeOrderId, onNext, onBack, onRedirectToFeedback, onRemoveItemFromBatch, tableNumber, menuItems, categories = []
+  cart, batches: initialBatches, activeOrderId, onNext, onBack, onRedirectToFeedback, onRemoveItemFromBatch, tableNumber, menuItems, categories = [], cancelledItems = []
 }) => {
   const [localBatches, setLocalBatches] = useState<OrderBatch[]>(initialBatches);
   const [orderStatus, setOrderStatus] = useState<string>('ABIERTO');
@@ -245,7 +247,7 @@ const OrderProgressView: React.FC<OrderProgressViewProps> = ({
                 // No mostrar batches con status='CREADO' que estén vacíos (sin productos)
                 const items = groupedItems[batch.id] || [];
                 const batchStatus = batch.status.toUpperCase();
-                const hasRemovals = removals.some(r => r.batch_id === batch.id);
+                const hasRemovals = cancelledItems.some(c => c.batch_id === batch.id) || removals.some(r => !r.order_item_id && r.batch_id === batch.id);
                 if ((batchStatus === 'CREADO' || batchStatus === 'ENVIADO') && items.length === 0 && !hasRemovals) {
                   return false;
                 }
@@ -354,15 +356,35 @@ const OrderProgressView: React.FC<OrderProgressViewProps> = ({
                           </div>
                         );
                       })}
-                      {removals.filter(r => r.batch_id === batch.id).map(r => {
+                      {[
+                        ...cancelledItems
+                          .filter(c => c.batch_id === batch.id)
+                          .map(c => {
+                            const rm = removals.find(r => r.order_item_id === c.id);
+                            const dishName = menuItems.find(m => m.id === c.menu_item_id)?.name;
+                            return {
+                              key: c.id,
+                              menu_item_id: c.menu_item_id,
+                              name: rm?.item_name || dishName || 'Producto',
+                              quantity: c.quantity,
+                              amount: rm?.amount ?? (c.unit_price != null ? Number(c.unit_price) * (c.quantity ?? 1) : null),
+                              message: rm?.guest_message || 'El local canceló este producto.',
+                            };
+                          }),
+                        // Cancelaciones antiguas, de cuando el producto se borraba del pedido
+                        ...removals
+                          .filter(r => !r.order_item_id && r.batch_id === batch.id)
+                          .map(r => ({ key: r.id, menu_item_id: r.menu_item_id, name: r.item_name, quantity: r.quantity, amount: r.amount, message: r.guest_message })),
+                      ].map(r => {
                         const dish = menuItems.find(m => m.id === r.menu_item_id);
                         return (
-                          <div key={r.id} className="p-4 flex flex-col gap-3 bg-red-500/[0.04]">
+                          <div key={r.key} className="p-4 flex flex-col gap-3 bg-red-500/[0.04]">
                             <div className="flex items-center gap-4">
                               <div className="size-14 rounded-xl bg-center bg-cover border border-white/5 shrink-0 grayscale opacity-50" style={{ backgroundImage: dish?.image_url ? `url('${dish.image_url}')` : undefined }}></div>
                               <div className="flex-1 min-w-0">
-                                <p className="text-sm font-bold text-white/40 line-through decoration-red-400/70 decoration-2">{r.item_name}</p>
+                                <p className="text-sm font-bold text-white/40 line-through decoration-red-400/70 decoration-2">{r.name}</p>
                                 <p className="text-text-secondary text-[10px] font-medium line-through">Cantidad: {r.quantity}</p>
+                                <span className="inline-block mt-1 text-[9px] font-black uppercase tracking-widest text-red-400 border border-red-500/40 bg-red-500/10 rounded-md px-1.5 py-0.5">Cancelado</span>
                               </div>
                               <div className="flex flex-col items-end shrink-0 leading-tight">
                                 {r.amount != null && (
@@ -375,12 +397,12 @@ const OrderProgressView: React.FC<OrderProgressViewProps> = ({
                             </div>
                             <div className="ml-[72px] flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2">
                               <span className="material-symbols-outlined text-red-400 text-base mt-px">info</span>
-                              <p className="text-[11px] leading-snug text-white/80">{r.guest_message}</p>
+                              <p className="text-[11px] leading-snug text-white/80">{r.message}</p>
                             </div>
                           </div>
                         );
                       })}
-                      {items.length === 0 && !removals.some(r => r.batch_id === batch.id) && (
+                      {items.length === 0 && !cancelledItems.some(c => c.batch_id === batch.id) && !removals.some(r => !r.order_item_id && r.batch_id === batch.id) && (
                         <div className="p-6 text-center text-white/20 italic text-[10px] uppercase font-black">
                           Cargando platos de este envío...
                         </div>
