@@ -651,7 +651,7 @@ const App: React.FC = () => {
       // Cargar datos complementarios (sin menu_items para poder navegar antes y mostrar skeleton)
       const [waiterRes, catRes, sectionHeadersRes] = await Promise.all([
         tableData.waiter_id
-          ? supabase.from('waiters').select('*').eq('id', tableData.waiter_id).maybeSingle()
+          ? supabase.from('waiters').select('id, restaurant_id, full_name, nickname, profile_photo_url, start_date, average_rating, is_active, created_at, alias_tip, waiter_rating_count').eq('id', tableData.waiter_id).maybeSingle()
           : Promise.resolve({ data: null, error: null }),
         fetchCategories(resData.id),
         fetchSectionHeaders(resData.id)
@@ -1612,7 +1612,7 @@ const App: React.FC = () => {
           if (finalTableData?.waiter_id) {
             const { data: waiterData } = await supabase
               .from('waiters')
-              .select('*')
+              .select('id, restaurant_id, full_name, nickname, profile_photo_url, start_date, average_rating, is_active, created_at, alias_tip, waiter_rating_count')
               .eq('id', finalTableData.waiter_id)
               .maybeSingle();
             setCurrentWaiter(waiterData || null);
@@ -1771,7 +1771,7 @@ const App: React.FC = () => {
             if (finalTableData?.waiter_id) {
               const { data: waiterData } = await supabase
                 .from('waiters')
-                .select('*')
+                .select('id, restaurant_id, full_name, nickname, profile_photo_url, start_date, average_rating, is_active, created_at, alias_tip, waiter_rating_count')
                 .eq('id', finalTableData.waiter_id)
                 .maybeSingle();
               setCurrentWaiter(waiterData || null);

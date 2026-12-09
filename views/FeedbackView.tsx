@@ -47,52 +47,7 @@ const FeedbackView: React.FC<FeedbackViewProps> = ({ onNext, onSkip, cart, menuI
 
       if (!rpcError) return;
 
-      console.warn('sync_waiter_rating_summary no disponible, usando fallback cliente:', rpcError);
-
-      const [activeReviewsResult, archivedReviewsResult] = await Promise.all([
-        supabase
-          .from('reviews')
-          .select('waiter_rating')
-          .eq('waiter_id', waiterId)
-          .not('waiter_rating', 'is', null),
-        supabase
-          .from('reviews_archive')
-          .select('waiter_rating')
-          .eq('waiter_id', waiterId)
-          .not('waiter_rating', 'is', null)
-      ]);
-
-      if (activeReviewsResult.error) {
-        console.error('Error leyendo calificaciones activas del mesero:', activeReviewsResult.error);
-      }
-
-      if (archivedReviewsResult.error) {
-        console.error('Error leyendo calificaciones archivadas del mesero:', archivedReviewsResult.error);
-      }
-
-      const ratings = [
-        ...(activeReviewsResult.data || []),
-        ...(archivedReviewsResult.data || [])
-      ]
-        .map(row => Number(row.waiter_rating) || 0)
-        .filter(rating => rating > 0);
-
-      if (ratings.length > 0) {
-        const avg = ratings.reduce((a, b) => a + b, 0) / ratings.length;
-        const roundedAvg = parseFloat(avg.toFixed(1));
-
-        const { error: waiterCountError } = await supabase
-          .from('waiters')
-          .update({ average_rating: roundedAvg, waiter_rating_count: ratings.length })
-          .eq('id', waiterId);
-
-        if (waiterCountError) {
-          await supabase
-            .from('waiters')
-            .update({ average_rating: roundedAvg })
-            .eq('id', waiterId);
-        }
-      }
+      console.warn('No se pudo actualizar el promedio del mesero:', rpcError);
     } catch (e) {
       console.error("Error sincronizando estadísticas del mesero:", e);
     }

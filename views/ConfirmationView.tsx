@@ -80,7 +80,7 @@ const ConfirmationView: React.FC<ConfirmationViewProps> = ({ onRestart, onBackTo
  if (orderData?.tables?.waiter_id) {
  const { data: waiterData } = await supabase
  .from('waiters')
- .select('*')
+ .select('id, restaurant_id, full_name, nickname, profile_photo_url, start_date, average_rating, is_active, created_at, alias_tip, waiter_rating_count')
  .eq('id', orderData.tables.waiter_id)
  .maybeSingle();
  
