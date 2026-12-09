@@ -926,7 +926,7 @@ const MenuView: React.FC<MenuViewProps> = ({
       if (navigator.share) {
         try {
           await navigator.share({
-            title: 'SplitMe - Seleccionar platos',
+            title: 'Gustati - Seleccionar platos',
             text: textWithUrl,
           });
         } catch (err: any) {

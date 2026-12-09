@@ -291,12 +291,12 @@ const CheckoutView: React.FC<CheckoutViewProps> = ({ onBack, onConfirm, onPayAll
     const shareUrlWithGuest = orderIdToUse 
       ? `${shareUrl.split('?')[0]}?orderId=${orderIdToUse}&guestId=${guestId}`
       : `${shareUrl.split('?')[0]}?guestId=${guestId}`;
-    const text = `¡Hola ${guestName}! Esta es tu parte de la cuenta en SplitMe: $${formatPrice(amount)}. Puedes pagar aquí: ${shareUrlWithGuest}`;
+    const text = `¡Hola ${guestName}! Esta es tu parte de la cuenta en Gustati: $${formatPrice(amount)}. Puedes pagar aquí: ${shareUrlWithGuest}`;
     
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'SplitMe - Pagar mi parte',
+          title: 'Gustati - Pagar mi parte',
           // El link ya va dentro del texto: si se manda también como `url`, algunas apps lo pegan dos veces
           text: text,
         });

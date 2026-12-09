@@ -48,7 +48,7 @@ const MercadoPagoPaymentBrick: React.FC<MercadoPagoPaymentBrickProps> = ({
   guestId,
   chargeId,
   amount,
-  description = 'Pago SplitMe',
+  description = 'Pago Gustati',
   onApproved,
   onError,
   onPending,
@@ -105,7 +105,7 @@ const MercadoPagoPaymentBrick: React.FC<MercadoPagoPaymentBrickProps> = ({
         }
 
         const pk = data.public_key || fallbackPublicKeyRef.current;
-        if (!pk) throw new Error('Public key de SplitMe no configurada');
+        if (!pk) throw new Error('Public key de Gustati no configurada');
         if (!data.preference_id) throw new Error('No se recibió preference_id');
 
         ensureMpInit(pk);

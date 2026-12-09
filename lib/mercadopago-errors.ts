@@ -39,14 +39,14 @@ export function detectBrickEnvMismatch(
   const seller = sellerTokenPrefix;
   if (pk === 'TEST' && seller === 'APP_USR') {
     return (
-      'Entorno mezclado: la app SplitMe usa public key de prueba (TEST) pero el restaurante tiene token de producción (APP_USR). ' +
+      'Entorno mezclado: la app Gustati usa public key de prueba (TEST) pero el restaurante tiene token de producción (APP_USR). ' +
       'Reconectá Mercado Pago en Admin como usuario de prueba o cargá un access token TEST del vendedor.'
     );
   }
   if (pk === 'APP_USR' && seller === 'TEST') {
     return (
       'Entorno mezclado: public key de producción (APP_USR) con token del restaurante de prueba (TEST). ' +
-      'Usá la public key de producción de SplitMe o un token APP_USR del vendedor real.'
+      'Usá la public key de producción de Gustati o un token APP_USR del vendedor real.'
     );
   }
   return null;

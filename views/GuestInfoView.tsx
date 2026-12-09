@@ -140,7 +140,7 @@ const GuestInfoView: React.FC<GuestInfoViewProps> = ({ guests, setGuests, onBack
               <img src={restaurant.logo_url} alt="Logo" className="h-8 w-8 object-contain rounded-xl bg-white/10 p-1" />
             )}
             <h2 className="text-white text-sm font-semibold truncate">
-              {restaurant?.name || 'SplitMe'}
+              {restaurant?.name || 'Gustati'}
             </h2>
           </div>
         </div>

@@ -2767,7 +2767,7 @@ const App: React.FC = () => {
     return (
       <div className="h-screen flex flex-col items-center justify-center bg-background-dark font-black">
         <div className="size-14 border-[3px] border-white/20 border-t-primary rounded-full animate-spin mb-5"></div>
-        <span className="text-white text-lg tracking-widest">SplitMe</span>
+        <span className="text-white text-lg tracking-widest">Gustati</span>
       </div>
     );
   }
