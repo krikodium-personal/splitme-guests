@@ -13,7 +13,7 @@ export interface BillTier {
 
 export interface Promotion {
   id: string;
-  restaurant_id: string;
+  branch_id: string;
   name: string;
   type: PromotionType;
   buy_qty: number | null;
@@ -259,11 +259,11 @@ export const useLivePromotions = (restaurantId?: string | null): Map<string, Pro
     (async () => {
       const { data: rawPromos, error } = await (supabase as any)
         .from('promotions')
-        .select('*, promotion_locales(restaurant_id)')
+        .select('*, promotion_locales(branch_id)')
         .or(await contentOwnerFilter(restaurantId))
         .eq('active', true);
       const promoData = (rawPromos || []).filter((p: any) =>
-        appliesHere(p.restaurant_id, (p.promotion_locales || []).map((x: any) => x.restaurant_id), restaurantId));
+        appliesHere(p.branch_id, (p.promotion_locales || []).map((x: any) => x.branch_id), restaurantId));
       if (cancelled) return;
       if (error) {
         console.warn('[DineSplit] Error al cargar promociones:', error);
@@ -410,7 +410,7 @@ export const useOrderBillDiscount = (orderId?: string | null, restaurantId?: str
     (async () => {
       const { data: raw, error } = await (supabase as any)
         .from('promotions')
-        .select('*, promotion_locales(restaurant_id)')
+        .select('*, promotion_locales(branch_id)')
         .or(await contentOwnerFilter(restaurantId))
         .eq('type', 'bill_tiers')
         .eq('active', true);
@@ -420,7 +420,7 @@ export const useOrderBillDiscount = (orderId?: string | null, restaurantId?: str
         return;
       }
       const data = (raw || []).filter((p: any) =>
-        appliesHere(p.restaurant_id, (p.promotion_locales || []).map((x: any) => x.restaurant_id), restaurantId));
+        appliesHere(p.branch_id, (p.promotion_locales || []).map((x: any) => x.branch_id), restaurantId));
       setBillPromos((data || []) as Promotion[]);
     })();
     return () => { cancelled = true; };

@@ -34,7 +34,7 @@ const TransferPaymentView: React.FC<TransferPaymentViewProps> = ({ onBack, amoun
       if (!restaurant?.id || !supabase) return;
       
       // Obtener datos bancarios desde payment_configs con provider que no sea 'mercadopago'
-      const { data: rows } = await supabase.rpc('transfer_bank_data', { p_restaurant_id: restaurant.id });
+      const { data: rows } = await supabase.rpc('transfer_bank_data', { p_branch_id: restaurant.id });
       const config = Array.isArray(rows) ? rows[0] : rows;
 
       if (config) {

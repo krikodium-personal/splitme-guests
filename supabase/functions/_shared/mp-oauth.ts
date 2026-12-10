@@ -35,7 +35,7 @@ async function getHmacKey(secret: string): Promise<CryptoKey> {
 }
 
 export type OAuthStatePayload = {
-  restaurant_id: string;
+  branch_id: string;
   user_id: string;
   return_url: string;
   test_token: boolean;
@@ -71,7 +71,7 @@ export async function parseOAuthState(
   if (!valid) throw new Error("Estado OAuth no verificado");
 
   const payload = JSON.parse(new TextDecoder().decode(base64UrlDecode(body))) as OAuthStatePayload;
-  if (!payload.restaurant_id || !payload.user_id || !payload.return_url || !payload.exp) {
+  if (!payload.branch_id || !payload.user_id || !payload.return_url || !payload.exp) {
     throw new Error("Estado OAuth incompleto");
   }
   if (!payload.code_verifier) throw new Error("Estado OAuth sin code_verifier (PKCE)");
@@ -228,13 +228,13 @@ export async function assertRestaurantPaymentAccess(
 ) {
   const { data: profile, error } = await supabaseAdmin
     .from("profiles")
-    .select("role, restaurant_id")
+    .select("role, branch_id")
     .eq("id", userId)
     .single();
 
   if (error || !profile) throw new Error("Perfil no encontrado");
   if (profile.role === "super_admin") return;
-  if (profile.role === "restaurant_admin" && profile.restaurant_id === restaurantId) return;
+  if (profile.role === "branch_admin" && profile.branch_id === restaurantId) return;
   throw new Error("No tenés permiso para configurar pagos de este restaurante");
 }
 
@@ -274,7 +274,7 @@ export type CheckoutEnv = "sandbox" | "production_test_users" | "production";
 
 export type PaymentConfigTokens = {
   id?: string;
-  restaurant_id?: string;
+  branch_id?: string;
   oauth_test_mode?: boolean | null;
   oauth_requires_reconnect?: boolean | null;
   token_cbu?: string | null;
@@ -553,7 +553,7 @@ export async function refreshExpiringRestaurantTokens(
   const threshold = new Date(Date.now() + REFRESH_MARGIN_MS).toISOString();
   const { data: configs, error } = await supabaseAdmin
     .from("payment_configs")
-    .select("id, restaurant_id, refresh_token, token_expires_at, oauth_test_mode")
+    .select("id, branch_id, refresh_token, token_expires_at, oauth_test_mode")
     .eq("provider", "mercadopago")
     .eq("is_active", true)
     .not("refresh_token", "is", null);
@@ -578,7 +578,7 @@ export async function refreshExpiringRestaurantTokens(
       refreshed++;
     } catch (err) {
       failed++;
-      console.error("[mp-oauth] refresh job failed", row.restaurant_id, err);
+      console.error("[mp-oauth] refresh job failed", row.branch_id, err);
       await supabaseAdmin
         .from("payment_configs")
         .update({ oauth_requires_reconnect: true })

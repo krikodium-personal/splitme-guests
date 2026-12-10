@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
     const { data: existingConfig } = await supabaseAdmin
       .from("payment_configs")
       .select("id, token_cbu_test, key_alias_test")
-      .eq("restaurant_id", statePayload.restaurant_id)
+      .eq("branch_id", statePayload.branch_id)
       .eq("provider", "mercadopago")
       .maybeSingle();
 
@@ -134,7 +134,7 @@ Deno.serve(async (req) => {
       : null;
 
     const payload = {
-      restaurant_id: statePayload.restaurant_id,
+      branch_id: statePayload.branch_id,
       token_cbu: await encryptSecret(prodAccessToken),
       key_alias: prodPublicKey,
       token_cbu_test: await encryptSecret(testAccessToken),

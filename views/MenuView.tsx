@@ -314,12 +314,12 @@ const MenuView: React.FC<MenuViewProps> = ({
     const rid = restaurant.id;
     contentOwnerFilter(rid).then(owner => (supabase as any)
       .from('banners')
-      .select('id, restaurant_id, image_url, title, description, target_category_id, placement, display_category_id, cta_menu_item_id, cta_label, banner_locales(restaurant_id)')
+      .select('id, branch_id, image_url, title, description, target_category_id, placement, display_category_id, cta_menu_item_id, cta_label, banner_locales(branch_id)')
       .or(owner)
       .eq('active', true)
       .order('sort_order'))
       .then(({ data }: any) => {
-        const rows = (data || []).filter((b: any) => appliesHere(b.restaurant_id, (b.banner_locales || []).map((x: any) => x.restaurant_id), rid));
+        const rows = (data || []).filter((b: any) => appliesHere(b.branch_id, (b.banner_locales || []).map((x: any) => x.branch_id), rid));
         if (rows.length) setAllBanners(rows as MenuBanner[]);
       });
   }, [restaurant?.id]);

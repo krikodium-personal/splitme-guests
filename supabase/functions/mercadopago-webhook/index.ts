@@ -64,17 +64,17 @@ async function resolveConfigByRestaurant(
 ): Promise<{ accessToken: string; restaurantId: string } | null> {
   const { data: cfg } = await supabase
     .from("payment_configs")
-    .select("token_cbu, token_cbu_test, restaurant_id, oauth_test_mode")
+    .select("token_cbu, token_cbu_test, branch_id, oauth_test_mode")
     .eq("provider", "mercadopago")
     .eq("is_active", true)
-    .eq("restaurant_id", restaurantId)
+    .eq("branch_id", restaurantId)
     .maybeSingle();
 
   if (!cfg) return null;
   const rawToken = cfg.oauth_test_mode ? cfg.token_cbu_test : cfg.token_cbu;
   const accessToken = await decryptSecret(rawToken ?? cfg.token_cbu);
   if (!accessToken) return null;
-  return { accessToken, restaurantId: cfg.restaurant_id };
+  return { accessToken, restaurantId: cfg.branch_id };
 }
 
 Deno.serve(async (req: Request) => {
@@ -138,10 +138,10 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // MP envía restaurant_id en metadata — úsalo para lookup directo sin iterar todos los configs.
+    // MP envía branch_id en metadata — úsalo para lookup directo sin iterar todos los configs.
     const bodyMetadata = (body.data as { metadata?: Record<string, unknown> } | undefined)?.metadata;
-    const restaurantIdFromBodyMeta = typeof bodyMetadata?.restaurant_id === "string"
-      ? bodyMetadata.restaurant_id
+    const restaurantIdFromBodyMeta = typeof bodyMetadata?.branch_id === "string"
+      ? bodyMetadata.branch_id
       : null;
 
     // Extraer orderId del external_reference del body si viene (algunos eventos lo incluyen).
@@ -154,10 +154,10 @@ Deno.serve(async (req: Request) => {
     if (!restaurantIdForLookup && externalRefFromBody?.orderId) {
       const { data: orderRow } = await supabase
         .from("orders")
-        .select("restaurant_id")
+        .select("branch_id")
         .eq("id", externalRefFromBody.orderId)
         .maybeSingle();
-      restaurantIdForLookup = orderRow?.restaurant_id ?? null;
+      restaurantIdForLookup = orderRow?.branch_id ?? null;
     }
 
     let mpAuth: { accessToken: string; restaurantId: string } | null = null;
@@ -205,15 +205,15 @@ Deno.serve(async (req: Request) => {
     const metadata = payment.metadata as Record<string, unknown> | undefined;
     const chargeIdFromMetadata = typeof metadata?.charge_id === "string" ? metadata.charge_id : "";
     const chargeId = chargeIdFromMetadata || externalRef.chargeId || "";
-    const restaurantIdFromMetadata = typeof metadata?.restaurant_id === "string" ? metadata.restaurant_id : null;
+    const restaurantIdFromMetadata = typeof metadata?.branch_id === "string" ? metadata.branch_id : null;
 
     const { data: orderRow } = await supabase
       .from("orders")
-      .select("restaurant_id")
+      .select("branch_id")
       .eq("id", orderId)
       .maybeSingle();
 
-    const restaurantId = orderRow?.restaurant_id ?? restaurantIdFromMetadata ?? restaurantIdFromConfig;
+    const restaurantId = orderRow?.branch_id ?? restaurantIdFromMetadata ?? restaurantIdFromConfig;
 
     if (status === "approved") {
       const { data: existingPayment } = await supabase

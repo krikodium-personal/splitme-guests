@@ -20,7 +20,7 @@ export const resolveMenuScope = (restaurantId: string): Promise<MenuScope> => {
   if (!p) {
     p = (async () => {
       const { data } = await (supabase as any)
-        .from('restaurants')
+        .from('branches')
         .select('chain_id, chains(menu_mode)')
         .eq('id', restaurantId)
         .maybeSingle();
@@ -39,7 +39,7 @@ export const resolveMenuScope = (restaurantId: string): Promise<MenuScope> => {
 };
 
 const ownerFilter = (s: MenuScope) =>
-  s.central ? `and(chain_id.eq.${s.chainId},restaurant_id.is.null)` : `restaurant_id.eq.${s.restaurantId}`;
+  s.central ? `and(chain_id.eq.${s.chainId},branch_id.is.null)` : `branch_id.eq.${s.restaurantId}`;
 
 export const fetchCategories = async (restaurantId: string) => {
   const s = await resolveMenuScope(restaurantId);
@@ -59,7 +59,7 @@ export const fetchMenuItems = async (restaurantId: string): Promise<{ data: any[
   if (res.error) res = await db.from('menu_items').select('*').or(ownerFilter(s)).order('sort_order');
   let items: any[] = res.data || [];
   if (s.central && items.length) {
-    const { data: ovs } = await db.from('menu_item_locales').select('*').eq('restaurant_id', restaurantId);
+    const { data: ovs } = await db.from('menu_item_locales').select('*').eq('branch_id', restaurantId);
     const byItem = new Map<string, any>((ovs || []).map((o: any) => [o.menu_item_id, o]));
     items = items.map(it => {
       const ov = byItem.get(it.id);
@@ -84,7 +84,7 @@ export const fetchItemAvailability = async (restaurantId: string, itemId: string
   const { data: it } = await db.from('menu_items').select('availability, is_available, stock_quantity').eq('id', itemId).maybeSingle();
   if (!it) return null;
   if (!s.central) return { availability: it.availability, stock_quantity: it.stock_quantity };
-  const { data: ov } = await db.from('menu_item_locales').select('is_available, stock_quantity').eq('menu_item_id', itemId).eq('restaurant_id', restaurantId).maybeSingle();
+  const { data: ov } = await db.from('menu_item_locales').select('is_available, stock_quantity').eq('menu_item_id', itemId).eq('branch_id', restaurantId).maybeSingle();
   return { availability: ov?.is_available ?? it.availability, stock_quantity: ov?.stock_quantity ?? null };
 };
 
@@ -92,8 +92,8 @@ export const fetchItemAvailability = async (restaurantId: string, itemId: string
 export const contentOwnerFilter = async (restaurantId: string) => {
   const s = await resolveMenuScope(restaurantId);
   return s.chainId
-    ? `restaurant_id.eq.${restaurantId},and(chain_id.eq.${s.chainId},restaurant_id.is.null)`
-    : `restaurant_id.eq.${restaurantId}`;
+    ? `branch_id.eq.${restaurantId},and(chain_id.eq.${s.chainId},branch_id.is.null)`
+    : `branch_id.eq.${restaurantId}`;
 };
 
 /** Contenido del restaurante: sin locales elegidos aplica a todos; propio del local siempre aplica. */

@@ -20,11 +20,11 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json().catch(() => ({}));
-    const restaurantId = typeof body.restaurant_id === "string" ? body.restaurant_id.trim() : "";
+    const restaurantId = typeof body.branch_id === "string" ? body.branch_id.trim() : "";
     const preferences = body.preferences;
 
     if (!restaurantId || !preferences || typeof preferences !== "object") {
-      return new Response(JSON.stringify({ error: "restaurant_id y preferences son requeridos" }), {
+      return new Response(JSON.stringify({ error: "branch_id y preferences son requeridos" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
     const { data: config, error: configError } = await supabaseAdmin
       .from("payment_configs")
       .select("*")
-      .eq("restaurant_id", restaurantId)
+      .eq("branch_id", restaurantId)
       .eq("provider", "mercadopago")
       .maybeSingle();
 

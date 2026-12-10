@@ -685,7 +685,7 @@ const App: React.FC = () => {
     try {
       // PASO 1: Buscar restaurante por access_code
       const { data: resData, error: resError } = await supabase
-        .from('restaurants')
+        .from('branches')
         .select('*')
         .eq('access_code', accessCode.toUpperCase().trim())
         .maybeSingle();
@@ -696,11 +696,11 @@ const App: React.FC = () => {
       }
       if (!resData) throw new Error(`Código de local "${accessCode}" inválido.`);
 
-      // PASO 2: Buscar mesa por restaurant_id e ID de mesa (table_number como String)
+      // PASO 2: Buscar mesa por branch_id e ID de mesa (table_number como String)
       const { data: tableData, error: tableError } = await supabase
         .from('tables')
         .select('*')
-        .eq('restaurant_id', resData.id)
+        .eq('branch_id', resData.id)
         .eq('table_number', tableNum.toString()) // Aseguramos que sea String
         .maybeSingle();
 
@@ -716,7 +716,7 @@ const App: React.FC = () => {
       // Cargar datos complementarios (sin menu_items para poder navegar antes y mostrar skeleton)
       const [waiterRes, catRes, sectionHeadersRes] = await Promise.all([
         tableData.waiter_id
-          ? supabase.from('waiters').select('id, restaurant_id, full_name, nickname, profile_photo_url, start_date, average_rating, is_active, created_at, alias_tip, waiter_rating_count').eq('id', tableData.waiter_id).maybeSingle()
+          ? supabase.from('waiters').select('id, branch_id, full_name, nickname, profile_photo_url, start_date, average_rating, is_active, created_at, alias_tip, waiter_rating_count').eq('id', tableData.waiter_id).maybeSingle()
           : Promise.resolve({ data: null, error: null }),
         fetchCategories(resData.id),
         fetchSectionHeaders(resData.id)
@@ -736,7 +736,7 @@ const App: React.FC = () => {
         const itemRes = await fetchMenuItems(resData.id);
         let menuItemsData = itemRes.data || [];
         if (itemRes.error) {
-          const fallback = await supabase.from('menu_items').select('*').eq('restaurant_id', resData.id).order('sort_order');
+          const fallback = await supabase.from('menu_items').select('*').eq('branch_id', resData.id).order('sort_order');
           menuItemsData = fallback.data || [];
         }
         menuItemsData = await enrichMenuItemsWithVariants(menuItemsData, supabase);
@@ -861,7 +861,7 @@ const App: React.FC = () => {
       const { data: newOrder, error: orderError } = await supabase
         .from('orders')
         .insert({
-          restaurant_id: restaurantToUse.id,
+          branch_id: restaurantToUse.id,
           table_id: tableToUse.id,
           waiter_id: currentWaiter?.id || null,
           status: 'ABIERTO',
@@ -1391,7 +1391,7 @@ const App: React.FC = () => {
     try {
       const { data, error } = await fetchMenuItems(restaurant.id);
       if (error) {
-        const fallback = await supabase.from('menu_items').select('*').eq('restaurant_id', restaurant.id).order('sort_order');
+        const fallback = await supabase.from('menu_items').select('*').eq('branch_id', restaurant.id).order('sort_order');
         if (fallback.data) {
           const enriched = await enrichMenuItemsWithVariants(fallback.data, supabase);
           setMenuItems(enriched);
@@ -1609,10 +1609,10 @@ const App: React.FC = () => {
       if (orderIdForLoad) {
         setLoading(true);
         try {
-          // Cargar la orden y obtener restaurant_id
+          // Cargar la orden y obtener branch_id
           const { data: orderData } = await supabase
             .from('orders')
-            .select('*, tables!inner(restaurant_id)')
+            .select('*, tables!inner(branch_id)')
             .eq('id', orderIdForLoad)
             .maybeSingle();
 
@@ -1622,12 +1622,12 @@ const App: React.FC = () => {
             return;
           }
 
-          const restaurantId = orderData.tables.restaurant_id;
+          const restaurantId = orderData.tables.branch_id;
           const tableId = orderData.table_id || orderData.tables?.id;
 
           // Cargar restaurante, mesa (con capacity), categories, menuItems, guests en paralelo
           const [restaurantRes, tableRes, categoriesRes, menuItemsRes, guestsRes, sectionHeadersRes] = await Promise.all([
-            supabase.from('restaurants').select('*').eq('id', restaurantId).maybeSingle(),
+            supabase.from('branches').select('*').eq('id', restaurantId).maybeSingle(),
             tableId ? supabase.from('tables').select('*').eq('id', tableId).maybeSingle() : Promise.resolve({ data: orderData.tables, error: null }),
             fetchCategories(restaurantId),
             fetchMenuItems(restaurantId),
@@ -1677,7 +1677,7 @@ const App: React.FC = () => {
           if (finalTableData?.waiter_id) {
             const { data: waiterData } = await supabase
               .from('waiters')
-              .select('id, restaurant_id, full_name, nickname, profile_photo_url, start_date, average_rating, is_active, created_at, alias_tip, waiter_rating_count')
+              .select('id, branch_id, full_name, nickname, profile_photo_url, start_date, average_rating, is_active, created_at, alias_tip, waiter_rating_count')
               .eq('id', finalTableData.waiter_id)
               .maybeSingle();
             setCurrentWaiter(waiterData || null);
@@ -1737,7 +1737,7 @@ const App: React.FC = () => {
           try {
             const { data: orderData } = await supabase
               .from('orders')
-              .select('*, tables!inner(restaurant_id)')
+              .select('*, tables!inner(branch_id)')
               .eq('id', orderId)
               .maybeSingle();
 
@@ -1783,9 +1783,9 @@ const App: React.FC = () => {
               return;
             }
 
-            const restaurantId = orderData.tables.restaurant_id;
+            const restaurantId = orderData.tables.branch_id;
             const [restaurantRes, categoriesRes, menuItemsRes, guestsRes, tableRes, sectionHeadersRes] = await Promise.all([
-              supabase.from('restaurants').select('*').eq('id', restaurantId).maybeSingle(),
+              supabase.from('branches').select('*').eq('id', restaurantId).maybeSingle(),
               fetchCategories(restaurantId),
               fetchMenuItems(restaurantId),
               supabase.from('order_guests').select('*').eq('order_id', orderId).order('position', { ascending: true }),
@@ -1836,7 +1836,7 @@ const App: React.FC = () => {
             if (finalTableData?.waiter_id) {
               const { data: waiterData } = await supabase
                 .from('waiters')
-                .select('id, restaurant_id, full_name, nickname, profile_photo_url, start_date, average_rating, is_active, created_at, alias_tip, waiter_rating_count')
+                .select('id, branch_id, full_name, nickname, profile_photo_url, start_date, average_rating, is_active, created_at, alias_tip, waiter_rating_count')
                 .eq('id', finalTableData.waiter_id)
                 .maybeSingle();
               setCurrentWaiter(waiterData || null);
@@ -2273,7 +2273,7 @@ const App: React.FC = () => {
           throw new Error('No se pudo identificar al comensal. Volvé a intentar desde tu link.');
         }
 
-        const { data: mpStatus, error: configError } = await supabase.rpc('mp_connection_status', { p_restaurant_id: restaurant.id });
+        const { data: mpStatus, error: configError } = await supabase.rpc('mp_connection_status', { p_branch_id: restaurant.id });
 
         if (configError) throw configError;
         const config = Array.isArray(mpStatus) ? mpStatus[0] : mpStatus;
@@ -2365,7 +2365,7 @@ const App: React.FC = () => {
     // Cierra la orden también en el admin (y libera la mesa). Si falla, el flujo sigue y el mesero puede cerrarla.
     if (supabase && activeOrderId && restaurant?.id) {
       try {
-        const { data, error } = await supabase.rpc('close_order_as_cerrado', { order_id: activeOrderId, restaurant_id_param: restaurant.id });
+        const { data, error } = await supabase.rpc('close_order_as_cerrado', { order_id: activeOrderId, branch_id_param: restaurant.id });
         if (error || (data && (data as any).error)) console.warn('[DineSplit] No se pudo cerrar la orden:', error || (data as any).error);
       } catch (e) {
         console.warn('[DineSplit] Error al cerrar la orden:', e);

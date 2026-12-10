@@ -31,9 +31,9 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { restaurant_id, return_url, test_mode } = await req.json();
-    if (!restaurant_id) {
-      return new Response(JSON.stringify({ error: "restaurant_id es requerido" }), {
+    const { branch_id, return_url, test_mode } = await req.json();
+    if (!branch_id) {
+      return new Response(JSON.stringify({ error: "branch_id es requerido" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
-    await assertRestaurantPaymentAccess(supabaseAdmin, user.id, restaurant_id);
+    await assertRestaurantPaymentAccess(supabaseAdmin, user.id, branch_id);
 
     const { clientId, redirectUri, stateSecret } = getMpConfig();
     // Production APP_USR tokens by default. Pass test_mode: true for sandbox TEST credentials.
@@ -72,7 +72,7 @@ Deno.serve(async (req) => {
 
     const state = await createOAuthState(
       {
-        restaurant_id,
+        branch_id,
         user_id: user.id,
         return_url: sanitizeReturnUrl(return_url, fallbackReturn),
         test_token: useTestToken,

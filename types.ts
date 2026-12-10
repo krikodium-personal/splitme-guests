@@ -73,7 +73,7 @@ export interface VariantGroup {
 /** Subtítulo para agrupar productos en la lista (menu_section_headers) */
 export interface MenuSectionHeader {
   id: string;
-  restaurant_id: string;
+  branch_id: string;
   category_id: string;
   subcategory_id?: string | null;
   title: string;
@@ -82,7 +82,7 @@ export interface MenuSectionHeader {
 
 export interface MenuItem {
   id: string;
-  restaurant_id: string;
+  branch_id: string;
   name: string;
   price: number;
   description: string;

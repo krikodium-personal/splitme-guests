@@ -27,7 +27,7 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json().catch(() => ({}));
-    const restaurantId = typeof body.restaurant_id === "string" ? body.restaurant_id.trim() : "";
+    const restaurantId = typeof body.branch_id === "string" ? body.branch_id.trim() : "";
     const orderId = typeof body.order_id === "string" ? body.order_id.trim() : "";
     const guestId = typeof body.guest_id === "string" ? body.guest_id.trim() : "";
     const chargeId = typeof body.charge_id === "string" ? body.charge_id.trim() : "";
@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
     const description = typeof body.description === "string" ? body.description.trim() : "Pago SplitMe";
 
     if (!restaurantId || !orderId || !guestId || !Number.isFinite(amount) || amount <= 0) {
-      return new Response(JSON.stringify({ error: "restaurant_id, order_id, guest_id y amount son requeridos" }), {
+      return new Response(JSON.stringify({ error: "branch_id, order_id, guest_id y amount son requeridos" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
     const { data: config, error: configError } = await supabaseAdmin
       .from("payment_configs")
       .select("*")
-      .eq("restaurant_id", restaurantId)
+      .eq("branch_id", restaurantId)
       .eq("provider", "mercadopago")
       .maybeSingle();
 
@@ -103,7 +103,7 @@ Deno.serve(async (req) => {
       external_reference: `${orderId}|${guestId}${chargeId ? `|${chargeId}` : ""}`.substring(0, 256),
       notification_url: notificationUrl,
       metadata: {
-        restaurant_id: restaurantId,
+        branch_id: restaurantId,
         order_id: orderId,
         guest_id: guestId,
         ...(chargeId ? { charge_id: chargeId } : {}),

@@ -5,7 +5,7 @@ export const MOCK_MENU: MenuItem[] = [
   // --- ENTRADAS ---
   {
     id: 's1',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Alitas Trufadas al Parmesano',
     price: 12.50,
     description: 'Alitas crujientes bañadas en aceite de trufa y parmesano curado, servidas con alioli de ajo.',
@@ -16,7 +16,7 @@ export const MOCK_MENU: MenuItem[] = [
   },
   {
     id: 's2',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Calamares Crujientes',
     price: 14.00,
     description: 'Aros de calamar ligeramente empanizados con salsa marinara picante y una rodaja de limón.',
@@ -26,7 +26,7 @@ export const MOCK_MENU: MenuItem[] = [
   },
   {
     id: 's3',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Bruschetta de Aguacate',
     price: 11.00,
     description: 'Pan de masa madre tostado, aguacate machacado, tomates cherry y glaseado balsámico.',
@@ -36,7 +36,7 @@ export const MOCK_MENU: MenuItem[] = [
   },
   {
     id: 's4',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Nachos Nachos Grandes',
     price: 15.50,
     description: 'Tortillas de maíz, queso cheddar fundido, jalapeños, pico de gallo y guacamole.',
@@ -46,7 +46,7 @@ export const MOCK_MENU: MenuItem[] = [
   },
   {
     id: 's5',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Sliders de Pulled Pork',
     price: 13.00,
     description: 'Tres mini panes brioche con cerdo deshebrado a fuego lento y ensalada de col.',
@@ -56,7 +56,7 @@ export const MOCK_MENU: MenuItem[] = [
   },
   {
     id: 's6',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Ensalada del Huerto',
     price: 10.00,
     description: 'Mezcla de lechugas locales, rábano, pepino y vinagreta de miel y mostaza.',
@@ -66,7 +66,7 @@ export const MOCK_MENU: MenuItem[] = [
   },
   {
     id: 's7',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Sopa de Tomate y Albahaca',
     price: 8.50,
     description: 'Sopa cremosa de tomate asado con albahaca fresca y crotones.',
@@ -76,7 +76,7 @@ export const MOCK_MENU: MenuItem[] = [
   },
   {
     id: 's8',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Gyozas Japonesas',
     price: 11.50,
     description: 'Dumplings de cerdo y col sellados a la sartén con salsa de soya y jengibre.',
@@ -87,7 +87,7 @@ export const MOCK_MENU: MenuItem[] = [
   },
   {
     id: 's9',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Burrata con Durazno',
     price: 14.50,
     description: 'Queso burrata cremoso, duraznos a la parrilla, rúcula y miel pura.',
@@ -97,7 +97,7 @@ export const MOCK_MENU: MenuItem[] = [
   },
   {
     id: 's10',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Camarones al Ajillo',
     price: 13.50,
     description: 'Camarones salteados en una rica mantequilla de ajos y hierbas frescas.',
@@ -109,7 +109,7 @@ export const MOCK_MENU: MenuItem[] = [
   // --- FUERTES ---
   {
     id: 'm1',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Doble Trufa Smash',
     price: 18.00,
     description: 'Dos carnes smash, aderezo de trufa negra, queso suizo y cebolla caramelizada.',
@@ -120,7 +120,7 @@ export const MOCK_MENU: MenuItem[] = [
   },
   {
     id: 'm2',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Pollo Crujiente Picante',
     price: 16.50,
     description: 'Pechuga de pollo frita, ensalada sriracha, pepinillos y mayonesa picante en pan brioche.',
@@ -130,7 +130,7 @@ export const MOCK_MENU: MenuItem[] = [
   },
   {
     id: 'm3',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Ribeye Wagyu',
     price: 42.00,
     description: '12oz de Ribeye Wagyu, mantequilla de ajo, servido con reducción de vino tinto.',
@@ -141,7 +141,7 @@ export const MOCK_MENU: MenuItem[] = [
   },
   {
     id: 'm4',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Salmón del Atlántico',
     price: 28.00,
     description: 'Salmón sellado con salsa de eneldo y limón, acompañado de verduras de temporada.',
@@ -151,7 +151,7 @@ export const MOCK_MENU: MenuItem[] = [
   },
   {
     id: 'm5',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Pasta de Hongos Silvestres',
     price: 22.00,
     description: 'Pasta pappardelle con salsa cremosa de hongos silvestres y tomillo.',
@@ -161,7 +161,7 @@ export const MOCK_MENU: MenuItem[] = [
   },
   {
     id: 'm6',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Tacos de Pescado Baja',
     price: 19.50,
     description: 'Tres tacos de bacalao capeado en cerveza, crema de aguacate y ensalada de col.',
@@ -171,7 +171,7 @@ export const MOCK_MENU: MenuItem[] = [
   },
   {
     id: 'm7',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Tonkotsu Ramen',
     price: 17.50,
     description: 'Caldo de hueso de cerdo, chashu, huevo marinado, brotes de bambú y alga nori.',
@@ -182,7 +182,7 @@ export const MOCK_MENU: MenuItem[] = [
   },
   {
     id: 'm8',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Curry Rojo de Verduras',
     price: 18.50,
     description: 'Curry rojo tailandés picante con verduras de temporada, tofu y arroz jazmín.',
@@ -192,7 +192,7 @@ export const MOCK_MENU: MenuItem[] = [
   },
   {
     id: 'm9',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Pizza Napolitana',
     price: 16.00,
     description: 'Clásica Margherita con salsa de tomate, mozzarella fresca y albahaca.',
@@ -202,7 +202,7 @@ export const MOCK_MENU: MenuItem[] = [
   },
   {
     id: 'm10',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Costillas BBQ',
     price: 26.00,
     description: 'Medio costillar de cerdo a fuego lento con glaseado de barbacoa y miel casero.',
@@ -214,7 +214,7 @@ export const MOCK_MENU: MenuItem[] = [
   // --- GUARNICIONES ---
   {
     id: 'si1',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Papas Fritas Clásicas',
     price: 6.00,
     description: 'Doraditas, crujientes y perfectamente saladas.',
@@ -224,7 +224,7 @@ export const MOCK_MENU: MenuItem[] = [
   },
   {
     id: 'si2',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Camote Frito',
     price: 7.50,
     description: 'Bastones de camote cortados a mano con un toque de azúcar y canela.',
@@ -234,7 +234,7 @@ export const MOCK_MENU: MenuItem[] = [
   },
   {
     id: 'si3',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Mac & Cheese Trufado',
     price: 9.50,
     description: 'Mezcla de cuatro quesos con un toque de aceite de trufa y pan molido.',
@@ -245,7 +245,7 @@ export const MOCK_MENU: MenuItem[] = [
   },
   {
     id: 'si4',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Puré de Papa al Ajo',
     price: 6.50,
     description: 'Papas cremosas batidas con ajo asado y mantequilla de verdad.',
@@ -255,7 +255,7 @@ export const MOCK_MENU: MenuItem[] = [
   },
   {
     id: 'si5',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Brócoli al Vapor',
     price: 5.50,
     description: 'Floretes de brócoli frescos con ralladura de limón y sal de mar.',
@@ -267,7 +267,7 @@ export const MOCK_MENU: MenuItem[] = [
   // --- BEBIDAS ---
   {
     id: 'so1',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Cola Artesanal',
     price: 4.50,
     description: 'Sabor clásico de cola hecho con azúcar de caña orgánica.',
@@ -277,7 +277,7 @@ export const MOCK_MENU: MenuItem[] = [
   },
   {
     id: 'so10',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Limonada Matcha',
     price: 6.00,
     description: 'Limonada refrescante con matcha de grado ceremonial.',
@@ -290,7 +290,7 @@ export const MOCK_MENU: MenuItem[] = [
   // --- ALCOHOL ---
   {
     id: 'al1',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Midnight Old Fashioned',
     price: 15.00,
     description: 'Bourbon, azúcar, amargos y piel de naranja.',
@@ -303,7 +303,7 @@ export const MOCK_MENU: MenuItem[] = [
   // --- POSTRES ---
   {
     id: 'd1',
-    restaurant_id: 'r1',
+    branch_id: 'r1',
     name: 'Cheesecake NY',
     price: 9.50,
     description: 'Pay de queso cremoso con base de galleta y frutos rojos.',

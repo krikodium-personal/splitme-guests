@@ -42,13 +42,13 @@ Deno.serve(async (req) => {
     // Solo los pagos simulados de sandbox se registran desde acá
     if (!mpId.startsWith("sandbox_")) return json({ ok: false, pending: true });
 
-    const { data: order } = await admin.from("orders").select("restaurant_id").eq("id", orderId).maybeSingle();
-    if (!order?.restaurant_id) return json({ error: "Pedido inexistente" }, 404);
+    const { data: order } = await admin.from("orders").select("branch_id").eq("id", orderId).maybeSingle();
+    if (!order?.branch_id) return json({ error: "Pedido inexistente" }, 404);
 
     const { data: config } = await admin
       .from("payment_configs")
       .select("oauth_test_mode")
-      .eq("restaurant_id", order.restaurant_id)
+      .eq("branch_id", order.branch_id)
       .eq("provider", "mercadopago")
       .maybeSingle();
     if (config?.oauth_test_mode !== true) return json({ ok: false, pending: true });

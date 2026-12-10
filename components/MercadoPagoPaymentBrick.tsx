@@ -91,7 +91,7 @@ const MercadoPagoPaymentBrick: React.FC<MercadoPagoPaymentBrickProps> = ({
     (async () => {
       try {
         const { data, error } = await fetchBrickConfig(sessionKey, {
-          restaurant_id: restaurantId,
+          branch_id: restaurantId,
           order_id: orderId,
           guest_id: guestId,
           charge_id: chargeId,
@@ -162,7 +162,7 @@ const MercadoPagoPaymentBrick: React.FC<MercadoPagoPaymentBrickProps> = ({
     try {
       const { data, error } = await supabase.functions.invoke('mercadopago-pay', {
         body: {
-          restaurant_id: restaurantId,
+          branch_id: restaurantId,
           order_id: orderId,
           guest_id: guestId,
           charge_id: chargeId,

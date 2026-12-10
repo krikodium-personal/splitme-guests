@@ -59,7 +59,7 @@ const FeedbackView: React.FC<FeedbackViewProps> = ({ onNext, onSkip, cart: cartP
     const restaurantId = restaurant?.id;
     if (!restaurantId) return;
     await supabase.rpc('sync_plato_rating_summary', {
-      p_restaurant_id: restaurantId,
+      p_branch_id: restaurantId,
       p_menu_item_id: menuItemId
     });
   };
@@ -113,7 +113,7 @@ const FeedbackView: React.FC<FeedbackViewProps> = ({ onNext, onSkip, cart: cartP
         const { error: reviewError } = await supabase
           .from('reviews')
           .insert({
-            restaurant_id: restaurant?.id,
+            branch_id: restaurant?.id,
             order_id: orderId,
             waiter_id: waiterId,
             restaurant_rating: restaurantRating > 0 ? restaurantRating : null,
