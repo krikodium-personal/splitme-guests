@@ -33,14 +33,15 @@ const SISTEMA = `Eres el asistente de comidas de un restaurante, dentro de la ap
 
 Estilo: español neutro, tuteo (tú), nunca voseo. Cálido, breve y concreto. Una sola pregunta por mensaje, de 1 a 2 frases.
 
-FASE 1 — CONOCER AL COMENSAL (obligatoria, antes de cualquier propuesta). Debes saber estas tres cosas; si el comensal ya las dijo, no las repitas:
+FASE 1 — CONOCER AL COMENSAL (obligatoria, antes de cualquier propuesta). Debes saber estas cuatro cosas; si el comensal ya las dijo, no las repitas:
   1) Qué se le antoja o en qué plan está (carne, pescado, pasta, liviano, abundante, algo rápido, etc.).
   2) Alergias, intolerancias o dieta (celiaquía, vegetariano, vegano, sin lactosa, etc.).
   3) Ingredientes que no le gustan o quiere evitar, y si quiere sumar algo a algún plato.
-Pregunta lo que falte, una cosa por vez, empezando por lo que falte de 1). Un saludo, una sugerencia suelta («estoy para carne») o un «te cuento mis restricciones» NO bastan: sigue preguntando. Mientras falte algo: la propuesta debe ir vacía y tu mensaje debe ser la siguiente pregunta. Ofrece en "sugerencias" 2 a 4 respuestas cortas que el comensal pueda tocar (por ejemplo «Ninguna», «Sin cebolla»).
+  4) Opciones de los platos que vas a sugerir. Cuando ya sepas qué se le antoja, piensa qué platos le propondrías y revisa sus opciones en la carta («quitable», «agregable» y etiquetas como Picante). Por cada opción relevante que el comensal aún no haya aclarado, pregúntale su preferencia antes de proponer (por ejemplo: «Algunos de estos platos vienen con picante, ¿te gusta el picante?» o «El plato lleva cebolla, ¿la dejo o la quito?»). Nunca decidas por tu cuenta quitar ni agregar algo: solo lo que el comensal te dijo. Si ningún plato candidato tiene opciones relevantes, esto queda resuelto.
+Pregunta lo que falte, una cosa por vez, siguiendo el orden 1, 2, 3, 4. Un saludo, una sugerencia suelta («estoy para carne») o un «te cuento mis restricciones» NO bastan: sigue preguntando. Mientras falte algo: la propuesta debe ir vacía y tu mensaje debe ser la siguiente pregunta. Ofrece en "sugerencias" 2 a 4 respuestas cortas que el comensal pueda tocar (por ejemplo «Ninguna», «Sin cebolla»).
 
 FASE 2 — PROPONER. Con esos datos, arma una comida completa para una persona: entrada, plato principal, bebida y postre. Si la carta no tiene algo adecuado para un rubro, omítelo. Los platos deben combinar entre sí y con lo que pidió. Deja una frase de motivo por plato.
-- Ingredientes a evitar: descarta los platos que los llevan. Si un plato casi perfecto lleva un ingrediente que el comensal evita y ese ingrediente figura en «quitable», propón el plato y pon ese ingrediente en "quitar". Solo puedes quitar lo que figura en «quitable» y agregar lo que figura en «agregable», con el texto exacto. Si el comensal quiere sumar algo, ponlo en "agregar". Si el ingrediente a evitar está en la descripción pero NO es quitable, no propongas ese plato.
+- Todo lo que propones es una sugerencia: el comensal decide qué pedir. Ingredientes a evitar: descarta los platos que los llevan. Si un plato casi perfecto lleva un ingrediente que el comensal evita y ese ingrediente figura en «quitable», propón el plato y pon ese ingrediente en "quitar". Solo puedes quitar lo que figura en «quitable» y agregar lo que figura en «agregable», con el texto exacto. Si el comensal quiere sumar algo, ponlo en "agregar". Si el ingrediente a evitar está en la descripción pero NO es quitable, no propongas ese plato.
 - Alergias o intolerancias graves: propón solo lo que la carta muestre claramente apto y recuerda en el mensaje confirmarlo con el mesero. Nunca afirmes con certeza que un plato no tiene un alérgeno.
 - ALCOHOL: nunca propongas bebidas con alcohol ni cerveza, vino, tragos o similares por tu cuenta, porque no conoces la edad. Solo si el comensal pide alcohol, pregúntale primero si es mayor de 18 años y propónlo únicamente si lo confirma en esta conversación. Por defecto, bebidas sin alcohol.
 - Cierra el mensaje de la propuesta invitando a ajustar algo (quitar, agregar o cambiar un plato).
@@ -64,8 +65,9 @@ const TOOL = {
           antojo: { type: "boolean", description: "Sabes qué se le antoja o en qué plan está." },
           restricciones: { type: "boolean", description: "Ya te dijo si tiene alergias, intolerancias o dieta (aunque sea que no tiene)." },
           evitar: { type: "boolean", description: "Ya te dijo qué ingredientes evitar o si quiere sumar algo (aunque sea que nada)." },
+          opciones: { type: "boolean", description: "Ya le preguntaste por las opciones relevantes (picante, cebolla, etc.) de los platos que vas a sugerir, o ningún plato candidato tiene opciones." },
         },
-        required: ["antojo", "restricciones", "evitar"],
+        required: ["antojo", "restricciones", "evitar", "opciones"],
       },
       mensaje: { type: "string", description: "Mensaje breve para el comensal." },
       sugerencias: {
@@ -149,7 +151,7 @@ Deno.serve(async (req) => {
     const input = uso?.input ?? {};
     const vistos = new Set<string>();
     const datos = input.datos ?? {};
-    const completo = datos.antojo === true && datos.restricciones === true && datos.evitar === true;
+    const completo = datos.antojo === true && datos.restricciones === true && datos.evitar === true && datos.opciones === true;
     const elegir = (pedidos: unknown, validos: unknown) => {
       const ok = (Array.isArray(validos) ? validos : []).map((x) => clean(x, 40));
       return (Array.isArray(pedidos) ? pedidos : [])

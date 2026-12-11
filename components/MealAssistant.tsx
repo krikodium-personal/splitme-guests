@@ -122,6 +122,11 @@ const MealAssistant: React.FC<Props> = ({ open, onClose, restaurantName, menuIte
     try { await onAddItems(simples); } finally { setAgregando(false); }
   };
 
+  const agregarUno = async (p: Propuesta) => {
+    setAgregando(true);
+    try { await onAddItems([{ item: p.item, extras: p.agregar, removed: p.quitar }]); } finally { setAgregando(false); }
+  };
+
   const ultimaPropuestaId = [...mensajes].reverse().find(m => m.propuesta?.length)?.id;
 
   return (
@@ -188,6 +193,9 @@ const MealAssistant: React.FC<Props> = ({ open, onClose, restaurantName, menuIte
                             <div className="flex items-center justify-between mt-1.5">
                               <span className="text-white/90 text-[13px] font-bold">{formatPrice(p.item.price)}</span>
                               <span className="flex items-center gap-3">
+                                {!tieneVariantes(p.item) && !enPedido && !pensando && (
+                                  <button type="button" disabled={agregando} onClick={() => agregarUno(p)} className="h-7 px-3 rounded-full bg-primary/15 border border-primary/30 text-primary text-[12px] font-bold disabled:opacity-50 active:scale-95">Agregar</button>
+                                )}
                                 {tieneVariantes(p.item) && !enPedido && (
                                   <button type="button" onClick={() => onOpenItem(p.item)} className="text-[12px] font-bold text-primary">Elegir opciones</button>
                                 )}
@@ -218,12 +226,12 @@ const MealAssistant: React.FC<Props> = ({ open, onClose, restaurantName, menuIte
                         <div className="flex gap-2.5">
                           <button type="button" onClick={() => inputRef.current?.focus()} className="flex-1 h-12 rounded-2xl bg-white/5 border border-white/10 text-white font-bold text-[13px] active:scale-[0.98]">Cambiar algo</button>
                           <button type="button" disabled={agregando || pendientes.length === 0} onClick={() => agregarTodo(m.propuesta!)} className="flex-[1.4] h-12 rounded-2xl bg-primary text-black font-black text-[13px] disabled:opacity-50 active:scale-[0.98] transition-all">
-                            {agregando ? 'Agregando…' : pendientes.length === 0 ? 'Elige las opciones' : 'Agregar todo al pedido'}
+                            {agregando ? 'Agregando…' : pendientes.length === 0 ? 'Elige las opciones' : 'Agregar toda la comida'}
                           </button>
                         </div>
                       );
                     })()}
-                    <p className="text-[11px] text-white/35 mt-2.5 leading-snug">Si tienes alergias, confirma los ingredientes con tu mesero.</p>
+                    <p className="text-[11px] text-white/35 mt-2.5 leading-snug">Son solo sugerencias: no se agrega nada a tu pedido hasta que lo elijas. Si tienes alergias, confirma los ingredientes con tu mesero.</p>
                   </div>
                 </div>
               )}
