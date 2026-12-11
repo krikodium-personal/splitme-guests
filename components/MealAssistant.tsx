@@ -60,7 +60,7 @@ const MealAssistant: React.FC<Props> = ({ open, onClose, restaurantName, menuIte
     };
     return menuItems
       .filter(i => i.availability !== false && (i.stock_quantity === null || i.stock_quantity === undefined || i.stock_quantity > 0))
-      .map(i => ({ item: i, payload: { id: i.id, nombre: i.name, descripcion: i.description || '', categoria: ruta(i), tags: i.dietary_tags || [], quitables: i.customer_customization?.ingredientsToRemove || [], agregables: i.customer_customization?.ingredientsToAdd || [] } }));
+      .map(i => ({ item: i, payload: { id: i.id, nombre: i.name, descripcion: i.description || '', categoria: ruta(i), tags: i.dietary_tags || [], calorias: i.calories ?? null, proteina: i.protein_g ?? null, carbos: i.carbs_g ?? null, grasas: i.total_fat_g ?? null, quitables: i.customer_customization?.ingredientsToRemove || [], agregables: i.customer_customization?.ingredientsToAdd || [] } }));
   }, [menuItems, categories]);
 
   const porId = useMemo(() => new Map(carta.map(c => [c.item.id, c.item])), [carta]);

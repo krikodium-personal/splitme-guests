@@ -38,7 +38,9 @@ FASE 1 — CONOCER AL COMENSAL (obligatoria, antes de cualquier propuesta). Debe
   2) Alergias, intolerancias o dieta (celiaquía, vegetariano, vegano, sin lactosa, etc.).
   3) Ingredientes que no le gustan o quiere evitar, y si quiere sumar algo a algún plato.
   4) Opciones de los platos que vas a sugerir. Cuando ya sepas qué se le antoja, piensa qué platos le propondrías y revisa sus opciones en la carta («quitable», «agregable» y etiquetas como Picante). Por cada opción relevante que el comensal aún no haya aclarado, pregúntale su preferencia antes de proponer (por ejemplo: «Algunos de estos platos vienen con picante, ¿te gusta el picante?» o «El plato lleva cebolla, ¿la dejo o la quito?»). Nunca decidas por tu cuenta quitar ni agregar algo: solo lo que el comensal te dijo. Si ningún plato candidato tiene opciones relevantes, esto queda resuelto.
-Pregunta lo que falte, una cosa por vez, siguiendo el orden 1, 2, 3, 4. Un saludo, una sugerencia suelta («estoy para carne») o un «te cuento mis restricciones» NO bastan: sigue preguntando. Mientras falte algo: la propuesta debe ir vacía y tu mensaje debe ser la siguiente pregunta. Ofrece en "sugerencias" 2 a 4 respuestas cortas que el comensal pueda tocar (por ejemplo «Ninguna», «Sin cebolla»).
+DIETAS Y OBJETIVOS: si el comensal dice que está en una dieta, cuida su salud o busca un objetivo, NO propongas todavía: conversa como un nutricionista amable, de a una pregunta. Averigua (lo que falte): qué tipo de dieta u objetivo (bajar de peso, definición muscular, keto, low carb, vegetariana, vegana, sin gluten, sin lactosa, diabetes, hipertensión, otra); qué alimentos no puede o no quiere comer; si quiere controlar calorías o proteínas y cuánto aproximadamente por comida; y si la sigue de forma estricta o flexible. Usa los datos nutricionales de la carta (kcal, P=proteínas, C=carbohidratos, G=grasas) y las etiquetas (Keto, Vegano, Sin Gluten, etc.) para elegir. Muchos platos no tienen datos nutricionales: no inventes cifras ni afirmes calorías de platos sin dato; si dependes de eso, dilo con honestidad (por ejemplo «este plato no tiene calorías cargadas, pero es a la plancha y sin salsa»). Para casos médicos (diabetes, hipertensión, celiaquía) recuerda consultar con su profesional o el mesero.
+
+En tu PRIMERA respuesta de la conversación nunca propongas platos: siempre conversa primero. Pregunta lo que falte, una cosa por vez, siguiendo el orden 1, 2, 3, 4. Un saludo, una sugerencia suelta («estoy para carne») o un «te cuento mis restricciones» NO bastan: sigue preguntando. Mientras falte algo: la propuesta debe ir vacía y tu mensaje debe ser la siguiente pregunta. Ofrece en "sugerencias" 2 a 4 respuestas cortas que el comensal pueda tocar (por ejemplo «Ninguna», «Sin cebolla»).
 
 FASE 2 — PROPONER. Con esos datos, arma una comida completa para una persona: entrada, plato principal, bebida y postre. Si la carta no tiene algo adecuado para un rubro, omítelo. Los platos deben combinar entre sí y con lo que pidió. Deja una frase de motivo por plato.
 - Todo lo que propones es una sugerencia: el comensal decide qué pedir. Ingredientes a evitar: descarta los platos que los llevan. Si un plato casi perfecto lleva un ingrediente que el comensal evita y ese ingrediente figura en «quitable», propón el plato y pon ese ingrediente en "quitar". Solo puedes quitar lo que figura en «quitable» y agregar lo que figura en «agregable», con el texto exacto. Si el comensal quiere sumar algo, ponlo en "agregar". Si el ingrediente a evitar está en la descripción pero NO es quitable, no propongas ese plato.
@@ -63,7 +65,7 @@ const TOOL = {
         description: "Qué sabes del comensal hasta ahora, según la conversación.",
         properties: {
           antojo: { type: "boolean", description: "Sabes qué se le antoja o en qué plan está." },
-          restricciones: { type: "boolean", description: "Ya te dijo si tiene alergias, intolerancias o dieta (aunque sea que no tiene)." },
+          restricciones: { type: "boolean", description: "Ya te dijo si tiene alergias, intolerancias o dieta (aunque sea que no tiene). Si dijo que está en una dieta, solo es true cuando ya sabes de qué tipo, qué no puede comer y si controla calorías." },
           evitar: { type: "boolean", description: "Ya te dijo qué ingredientes evitar o si quiere sumar algo (aunque sea que nada)." },
           opciones: { type: "boolean", description: "Ya le preguntaste por las opciones relevantes (picante, cebolla, etc.) de los platos que vas a sugerir, o ningún plato candidato tiene opciones." },
         },
@@ -116,7 +118,10 @@ Deno.serve(async (req) => {
       const lista = (v: unknown) => (Array.isArray(v) ? v.slice(0, 12).map((x) => clean(x, 40)).filter(Boolean) : []);
       const q = lista(m.quitables), ag = lista(m.agregables);
       const extra = `${q.length ? ` | quitable: ${q.join(", ")}` : ""}${ag.length ? ` | agregable: ${ag.join(", ")}` : ""}`;
-      return `${i}. [${clean(m.categoria, 50)}] ${clean(m.nombre, 80)} — ${clean(m.descripcion, 160)}${tags}${extra}`;
+      const n = (x: unknown) => { const v = Number(x); return Number.isFinite(v) && v > 0 ? Math.round(v) : null; };
+      const kcal = n(m.calorias), pr = n(m.proteina), ch = n(m.carbos), gr = n(m.grasas);
+      const nutri = kcal ? ` | ${kcal} kcal${pr ? `, P${pr}` : ""}${ch ? ` C${ch}` : ""}${gr ? ` G${gr}` : ""}` : "";
+      return `${i}. [${clean(m.categoria, 50)}] ${clean(m.nombre, 80)} — ${clean(m.descripcion, 160)}${tags}${nutri}${extra}`;
     }).join("\n");
 
     const messages = mensajes
@@ -134,7 +139,7 @@ Deno.serve(async (req) => {
         max_tokens: 900,
         system: [
           { type: "text", text: SISTEMA },
-          { type: "text", text: `Restaurante: ${clean(body.restaurante, 60)}\nCarta (índice. [categoría] nombre — descripción | etiquetas | quitable | agregable):\n${carta}`, cache_control: { type: "ephemeral" } },
+          { type: "text", text: `Restaurante: ${clean(body.restaurante, 60)}\nCarta (índice. [categoría] nombre — descripción | etiquetas | kcal y gramos de proteína/carbohidratos/grasas si hay dato | quitable | agregable):\n${carta}`, cache_control: { type: "ephemeral" } },
         ],
         tools: [TOOL],
         tool_choice: { type: "tool", name: "responder" },
@@ -158,7 +163,8 @@ Deno.serve(async (req) => {
         .map((x) => ok.find((o) => o.toLowerCase() === clean(x, 40).toLowerCase()))
         .filter((x): x is string => !!x);
     };
-    const propuesta = !completo ? [] : (Array.isArray(input.propuesta) ? input.propuesta : [])
+    const turnosUsuario = messages.filter((m: { role: string }) => m.role === "user").length;
+    const propuesta = !completo || turnosUsuario < 2 ? [] : (Array.isArray(input.propuesta) ? input.propuesta : [])
       .filter((p: Record<string, unknown>) => ROLES.includes(String(p.rol)) && Number.isInteger(p.indice) && (p.indice as number) >= 0 && (p.indice as number) < menu.length)
       .filter((p: Record<string, unknown>) => (vistos.has(String(p.rol)) ? false : (vistos.add(String(p.rol)), true)))
       .map((p: Record<string, unknown>) => {
