@@ -12,7 +12,8 @@ const corsHeaders = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
-const MODEL = "claude-sonnet-5-5";
+const MODEL = Deno.env.get("ASSISTANT_MODEL") ?? "claude-haiku-5-5";
+const EFFORT = Deno.env.get("ASSISTANT_EFFORT") ?? "low";
 const MAX_MENU_ITEMS = 350;
 const MAX_MESSAGES = 14;
 const MAX_CHARS = 700;
@@ -29,7 +30,7 @@ const limited = (ip: string) => {
   return recent.length > 30;
 };
 
-const SISTEMA = `Eres el asistente de comidas de un restaurante, dentro de la app con la que los comensales piden desde la mesa. Ayudas a elegir qué comer usando SOLO la carta que recibes. Funcionas como un buen mesero: primero conversas y conoces al comensal, después propones.
+const SISTEMA = `Responde SIEMPRE llamando a la herramienta «responder». Eres el asistente de comidas de un restaurante, dentro de la app con la que los comensales piden desde la mesa. Ayudas a elegir qué comer usando SOLO la carta que recibes. Funcionas como un buen mesero: primero conversas y conoces al comensal, después propones.
 
 Estilo: español neutro, tuteo (tú), nunca voseo. Cálido, breve y concreto. Una sola pregunta por mensaje, de 1 a 2 frases.
 
@@ -113,16 +114,26 @@ Deno.serve(async (req) => {
     const mensajes = Array.isArray(body.mensajes) ? body.mensajes.slice(-MAX_MESSAGES) : [];
     if (menu.length === 0 || mensajes.length === 0) return json({ error: "datos", mensaje: "Faltan datos." }, 400);
 
-    const carta = menu.map((m: Record<string, unknown>, i: number) => {
-      const tags = Array.isArray(m.tags) && m.tags.length ? ` | ${m.tags.slice(0, 6).map((t) => clean(t, 24)).join(", ")}` : "";
-      const lista = (v: unknown) => (Array.isArray(v) ? v.slice(0, 12).map((x) => clean(x, 40)).filter(Boolean) : []);
-      const q = lista(m.quitables), ag = lista(m.agregables);
-      const extra = `${q.length ? ` | quitable: ${q.join(", ")}` : ""}${ag.length ? ` | agregable: ${ag.join(", ")}` : ""}`;
-      const n = (x: unknown) => { const v = Number(x); return Number.isFinite(v) && v > 0 ? Math.round(v) : null; };
+    // Carta compacta en markdown: una sección por categoría y una línea por plato (el índice es la posición original).
+    const n = (x: unknown) => { const v = Number(x); return Number.isFinite(v) && v > 0 ? Math.round(v) : null; };
+    const lista = (v: unknown) => (Array.isArray(v) ? v.slice(0, 12).map((x) => clean(x, 40)).filter(Boolean) : []);
+    const grupos = new Map<string, string[]>();
+    menu.forEach((m: Record<string, unknown>, i: number) => {
+      const cat = clean(m.categoria, 60) || "Otros";
+      const tags = Array.isArray(m.tags) ? m.tags.slice(0, 6).map((t) => clean(t, 24)).filter(Boolean) : [];
       const kcal = n(m.calorias), pr = n(m.proteina), ch = n(m.carbos), gr = n(m.grasas);
-      const nutri = kcal ? ` | ${kcal} kcal${pr ? `, P${pr}` : ""}${ch ? ` C${ch}` : ""}${gr ? ` G${gr}` : ""}` : "";
-      return `${i}. [${clean(m.categoria, 50)}] ${clean(m.nombre, 80)} — ${clean(m.descripcion, 160)}${tags}${nutri}${extra}`;
-    }).join("\n");
+      const q = lista(m.quitables), ag = lista(m.agregables);
+      const partes = [
+        clean(m.descripcion, 110),
+        tags.length ? `#${tags.join(" #")}` : "",
+        kcal ? `${kcal}kcal${pr ? ` P${pr}` : ""}${ch ? ` C${ch}` : ""}${gr ? ` G${gr}` : ""}` : "",
+        q.length ? `quitable: ${q.join(", ")}` : "",
+        ag.length ? `agregable: ${ag.join(", ")}` : "",
+      ].filter(Boolean);
+      const linea = `${i}. ${clean(m.nombre, 80)}${partes.length ? " — " + partes.join(" | ") : ""}`;
+      grupos.set(cat, [...(grupos.get(cat) ?? []), linea]);
+    });
+    const carta = [...grupos.entries()].map(([cat, lineas]) => `## ${cat}\n${lineas.join("\n")}`).join("\n\n");
 
     const messages = mensajes
       .filter((m: Record<string, unknown>) => (m.role === "user" || m.role === "assistant") && clean(m.content, 1))
@@ -136,13 +147,13 @@ Deno.serve(async (req) => {
       headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({
         model: MODEL,
-        max_tokens: 900,
+        max_tokens: 2000,
+        output_config: { effort: EFFORT },
         system: [
           { type: "text", text: SISTEMA },
-          { type: "text", text: `Restaurante: ${clean(body.restaurante, 60)}\nCarta (índice. [categoría] nombre — descripción | etiquetas | kcal y gramos de proteína/carbohidratos/grasas si hay dato | quitable | agregable):\n${carta}`, cache_control: { type: "ephemeral" } },
+          { type: "text", text: `Restaurante: ${clean(body.restaurante, 60)}\nCarta en markdown. Formato de cada plato: «índice. nombre — descripción | #etiquetas | kcal con P/C/G en gramos (si hay dato) | quitable | agregable».\n\n${carta}`, cache_control: { type: "ephemeral" } },
         ],
         tools: [TOOL],
-        tool_choice: { type: "tool", name: "responder" },
         messages,
       }),
     });
@@ -153,7 +164,8 @@ Deno.serve(async (req) => {
     }
     const out = await resp.json();
     const uso = (out.content ?? []).find((c: { type: string }) => c.type === "tool_use");
-    const input = uso?.input ?? {};
+    const textoLibre = (out.content ?? []).filter((c: { type: string }) => c.type === "text").map((c: { text: string }) => c.text).join(" ");
+    const input = uso?.input ?? { mensaje: textoLibre };
     const vistos = new Set<string>();
     const datos = input.datos ?? {};
     const completo = datos.antojo === true && datos.restricciones === true && datos.evitar === true && datos.opciones === true;
@@ -172,7 +184,8 @@ Deno.serve(async (req) => {
         return { rol: p.rol, id: it.id, motivo: clean(p.motivo, 160), quitar: elegir(p.quitar, it.quitables), agregar: elegir(p.agregar, it.agregables) };
       });
     const sugerencias = (Array.isArray(input.sugerencias) ? input.sugerencias : []).map((x: unknown) => clean(x, 40)).filter(Boolean).slice(0, 4);
-    return json({ mensaje: clean(input.mensaje, 700) || "¿Qué te gustaría comer hoy?", sugerencias: propuesta.length ? [] : sugerencias, propuesta });
+    const u = out.usage ?? {};
+    return json({ mensaje: clean(input.mensaje, 700) || "¿Qué te gustaría comer hoy?", sugerencias: propuesta.length ? [] : sugerencias, propuesta, uso: { entrada: u.input_tokens, cache_escritura: u.cache_creation_input_tokens, cache_lectura: u.cache_read_input_tokens, salida: u.output_tokens } });
   } catch (err) {
     console.error(err);
     return json({ error: "error", mensaje: "No pude responder ahora. Intenta de nuevo." }, 500);
