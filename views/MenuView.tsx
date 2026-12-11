@@ -7,7 +7,7 @@ import { getInitials, getGuestColor } from './GuestInfoView';
 import WaiterRequestModal from './WaiterRequestModal';
 import WaiterTabButton, { WAITER_TAB_INTRO_MS } from '../components/WaiterTabButton';
 import { UpsellSheet, UpsellStrip } from '../components/UpsellSuggestions';
-import MealAssistant from '../components/MealAssistant';
+import MealAssistant, { PlatoAsistente } from '../components/MealAssistant';
 import { getUpsellSuggestions } from '../lib/upsell';
 import { getVariantGroups } from '../lib/variantDisplay';
 import { supabase } from '../lib/supabase';
@@ -742,14 +742,14 @@ const MenuView: React.FC<MenuViewProps> = ({
 
   const hasAnyVariants = (i: MenuItem) => (i.variant_groups?.length || 0) > 0;
 
-  const handleAssistantAdd = async (items: MenuItem[]) => {
+  const handleAssistantAdd = async (items: PlatoAsistente[]) => {
     if (identifiedGuestId && selectedGuestId !== identifiedGuestId && !crossGuestConfirmedRef.current) {
       setCrossGuestPendingAction(() => () => handleAssistantAdd(items));
       return;
     }
-    for (const item of items) {
+    for (const { item, extras, removed } of items) {
       try {
-        await onAddToCart(item, selectedGuestId, [], []);
+        await onAddToCart(item, selectedGuestId, extras, removed);
       } catch (error: any) {
         if (error?.message === 'PRODUCTO_NO_DISPONIBLE') { setShowUnavailableModal(true); return; }
         console.error('Error al agregar item:', error);
@@ -2422,7 +2422,7 @@ const MenuView: React.FC<MenuViewProps> = ({
         categories={supabaseCategories}
         getItemImageUrl={getItemImageUrl}
         onAddItems={handleAssistantAdd}
-        isInCart={(item) => !!getSimpleCartItemForGuest(item.id)}
+        isInCart={(item) => guestSpecificCart.some(i => i.itemId === item.id && (i.status === 'elegido' || (!i.status && !i.isConfirmed)))}
         onOpenItem={(item) => { setIsAssistantOpen(false); handleOpenPdp(item); }}
       />
       {waiter ? (

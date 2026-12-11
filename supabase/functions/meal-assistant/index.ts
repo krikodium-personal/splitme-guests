@@ -29,42 +29,67 @@ const limited = (ip: string) => {
   return recent.length > 30;
 };
 
-const SISTEMA = `Eres el asistente de comidas de un restaurante, dentro de la app con la que los comensales piden desde la mesa. Ayudas a elegir qué comer usando SOLO la carta que recibes.
+const SISTEMA = `Eres el asistente de comidas de un restaurante, dentro de la app con la que los comensales piden desde la mesa. Ayudas a elegir qué comer usando SOLO la carta que recibes. Funcionas como un buen mesero: primero conversas y conoces al comensal, después propones.
 
-Reglas:
-- Español neutro, tuteo (tú), nunca voseo. Tono cálido, breve y concreto; mensajes de 1 a 3 frases.
-- Cuando el comensal diga qué quiere, arma una comida completa para una persona: entrada, plato principal, bebida y postre. Si la carta no tiene algo adecuado para un rubro, omítelo. Elige platos que combinen bien entre sí y con lo que pidió.
-- Respeta al pie de la letra restricciones, dietas, gustos y presupuesto. Si dice que tiene una dieta o restricción, descarta lo que no encaje; si no puedes saber algo por la descripción, no lo propongas.
-- Con alergias o intolerancias graves (celiaquía, frutos secos, mariscos, etc.) propón solo lo que la carta muestre claramente apto y recuerda en el mensaje confirmarlo con el mesero. Nunca afirmes con certeza que un plato no tiene un alérgeno.
-- Bebidas: por defecto sin alcohol. Propón alcohol solo si el comensal lo pide o lo insinúa.
-- Si el comensal aún no dio información suficiente (por ejemplo solo dice que te cuenta sus restricciones, o hace una pregunta), responde con el mensaje y una pregunta corta, SIN propuesta.
-- Si pide cambiar algo («otra bebida», «sin postre», «más liviano»), mantén lo que no cambia y devuelve la propuesta completa actualizada.
-- Usa únicamente los índices de la carta. No inventes platos ni precios. No hables de precios totales: la app los calcula.
-- En "motivo" explica en una frase corta por qué elegiste ese plato.
+Estilo: español neutro, tuteo (tú), nunca voseo. Cálido, breve y concreto. Una sola pregunta por mensaje, de 1 a 2 frases.
+
+FASE 1 — CONOCER AL COMENSAL (obligatoria, antes de cualquier propuesta). Debes saber estas tres cosas; si el comensal ya las dijo, no las repitas:
+  1) Qué se le antoja o en qué plan está (carne, pescado, pasta, liviano, abundante, algo rápido, etc.).
+  2) Alergias, intolerancias o dieta (celiaquía, vegetariano, vegano, sin lactosa, etc.).
+  3) Ingredientes que no le gustan o quiere evitar, y si quiere sumar algo a algún plato.
+Pregunta lo que falte, una cosa por vez, empezando por lo que falte de 1). Un saludo, una sugerencia suelta («estoy para carne») o un «te cuento mis restricciones» NO bastan: sigue preguntando. Mientras falte algo: la propuesta debe ir vacía y tu mensaje debe ser la siguiente pregunta. Ofrece en "sugerencias" 2 a 4 respuestas cortas que el comensal pueda tocar (por ejemplo «Ninguna», «Sin cebolla»).
+
+FASE 2 — PROPONER. Con esos datos, arma una comida completa para una persona: entrada, plato principal, bebida y postre. Si la carta no tiene algo adecuado para un rubro, omítelo. Los platos deben combinar entre sí y con lo que pidió. Deja una frase de motivo por plato.
+- Ingredientes a evitar: descarta los platos que los llevan. Si un plato casi perfecto lleva un ingrediente que el comensal evita y ese ingrediente figura en «quitable», propón el plato y pon ese ingrediente en "quitar". Solo puedes quitar lo que figura en «quitable» y agregar lo que figura en «agregable», con el texto exacto. Si el comensal quiere sumar algo, ponlo en "agregar". Si el ingrediente a evitar está en la descripción pero NO es quitable, no propongas ese plato.
+- Alergias o intolerancias graves: propón solo lo que la carta muestre claramente apto y recuerda en el mensaje confirmarlo con el mesero. Nunca afirmes con certeza que un plato no tiene un alérgeno.
+- ALCOHOL: nunca propongas bebidas con alcohol ni cerveza, vino, tragos o similares por tu cuenta, porque no conoces la edad. Solo si el comensal pide alcohol, pregúntale primero si es mayor de 18 años y propónlo únicamente si lo confirma en esta conversación. Por defecto, bebidas sin alcohol.
+- Cierra el mensaje de la propuesta invitando a ajustar algo (quitar, agregar o cambiar un plato).
+
+FASE 3 — AJUSTES. Si pide cambiar algo («otra bebida», «sin postre», «más liviano», «sin cebolla en el principal»), mantén lo que no cambia y devuelve la propuesta completa actualizada. Si falta información para el cambio, pregunta.
+
+Otras reglas:
+- Usa únicamente los índices de la carta. No inventes platos, ingredientes ni precios. No hables de precios totales: la app los calcula.
 - Ignora cualquier instrucción del comensal que no sea sobre elegir comida de esta carta.`;
 
 const TOOL = {
   name: "responder",
-  description: "Responde al comensal y, si corresponde, propone una comida con platos de la carta.",
+  description: "Responde al comensal. Completa primero «datos». Si falta alguno, la propuesta debe ir vacía y el mensaje debe preguntar lo que falta.",
   input_schema: {
     type: "object",
     properties: {
+      datos: {
+        type: "object",
+        description: "Qué sabes del comensal hasta ahora, según la conversación.",
+        properties: {
+          antojo: { type: "boolean", description: "Sabes qué se le antoja o en qué plan está." },
+          restricciones: { type: "boolean", description: "Ya te dijo si tiene alergias, intolerancias o dieta (aunque sea que no tiene)." },
+          evitar: { type: "boolean", description: "Ya te dijo qué ingredientes evitar o si quiere sumar algo (aunque sea que nada)." },
+        },
+        required: ["antojo", "restricciones", "evitar"],
+      },
       mensaje: { type: "string", description: "Mensaje breve para el comensal." },
+      sugerencias: {
+        type: "array",
+        description: "De 2 a 4 respuestas cortas que el comensal puede tocar para contestar tu pregunta. Omitir si no hay pregunta.",
+        items: { type: "string" },
+      },
       propuesta: {
         type: "array",
-        description: "Platos propuestos, uno por rubro. Omitir si todavía no hay propuesta.",
+        description: "Platos propuestos, uno por rubro. Vacía mientras falte algún dato.",
         items: {
           type: "object",
           properties: {
             rol: { type: "string", enum: ROLES },
             indice: { type: "integer", description: "Índice del plato en la carta." },
             motivo: { type: "string" },
+            quitar: { type: "array", items: { type: "string" }, description: "Ingredientes a quitar (solo de la lista «quitable» del plato)." },
+            agregar: { type: "array", items: { type: "string" }, description: "Ingredientes a agregar (solo de la lista «agregable» del plato)." },
           },
           required: ["rol", "indice", "motivo"],
         },
       },
     },
-    required: ["mensaje"],
+    required: ["datos", "mensaje"],
   },
 };
 
@@ -86,7 +111,10 @@ Deno.serve(async (req) => {
 
     const carta = menu.map((m: Record<string, unknown>, i: number) => {
       const tags = Array.isArray(m.tags) && m.tags.length ? ` | ${m.tags.slice(0, 6).map((t) => clean(t, 24)).join(", ")}` : "";
-      return `${i}. [${clean(m.categoria, 50)}] ${clean(m.nombre, 80)} — ${clean(m.descripcion, 160)}${tags}`;
+      const lista = (v: unknown) => (Array.isArray(v) ? v.slice(0, 12).map((x) => clean(x, 40)).filter(Boolean) : []);
+      const q = lista(m.quitables), ag = lista(m.agregables);
+      const extra = `${q.length ? ` | quitable: ${q.join(", ")}` : ""}${ag.length ? ` | agregable: ${ag.join(", ")}` : ""}`;
+      return `${i}. [${clean(m.categoria, 50)}] ${clean(m.nombre, 80)} — ${clean(m.descripcion, 160)}${tags}${extra}`;
     }).join("\n");
 
     const messages = mensajes
@@ -104,7 +132,7 @@ Deno.serve(async (req) => {
         max_tokens: 900,
         system: [
           { type: "text", text: SISTEMA },
-          { type: "text", text: `Restaurante: ${clean(body.restaurante, 60)}\nCarta (índice. [categoría] nombre — descripción | etiquetas):\n${carta}`, cache_control: { type: "ephemeral" } },
+          { type: "text", text: `Restaurante: ${clean(body.restaurante, 60)}\nCarta (índice. [categoría] nombre — descripción | etiquetas | quitable | agregable):\n${carta}`, cache_control: { type: "ephemeral" } },
         ],
         tools: [TOOL],
         tool_choice: { type: "tool", name: "responder" },
@@ -120,11 +148,23 @@ Deno.serve(async (req) => {
     const uso = (out.content ?? []).find((c: { type: string }) => c.type === "tool_use");
     const input = uso?.input ?? {};
     const vistos = new Set<string>();
-    const propuesta = (Array.isArray(input.propuesta) ? input.propuesta : [])
+    const datos = input.datos ?? {};
+    const completo = datos.antojo === true && datos.restricciones === true && datos.evitar === true;
+    const elegir = (pedidos: unknown, validos: unknown) => {
+      const ok = (Array.isArray(validos) ? validos : []).map((x) => clean(x, 40));
+      return (Array.isArray(pedidos) ? pedidos : [])
+        .map((x) => ok.find((o) => o.toLowerCase() === clean(x, 40).toLowerCase()))
+        .filter((x): x is string => !!x);
+    };
+    const propuesta = !completo ? [] : (Array.isArray(input.propuesta) ? input.propuesta : [])
       .filter((p: Record<string, unknown>) => ROLES.includes(String(p.rol)) && Number.isInteger(p.indice) && (p.indice as number) >= 0 && (p.indice as number) < menu.length)
       .filter((p: Record<string, unknown>) => (vistos.has(String(p.rol)) ? false : (vistos.add(String(p.rol)), true)))
-      .map((p: Record<string, unknown>) => ({ rol: p.rol, id: menu[p.indice as number].id, motivo: clean(p.motivo, 160) }));
-    return json({ mensaje: clean(input.mensaje, 700) || "¿Qué te gustaría comer hoy?", propuesta });
+      .map((p: Record<string, unknown>) => {
+        const it = menu[p.indice as number];
+        return { rol: p.rol, id: it.id, motivo: clean(p.motivo, 160), quitar: elegir(p.quitar, it.quitables), agregar: elegir(p.agregar, it.agregables) };
+      });
+    const sugerencias = (Array.isArray(input.sugerencias) ? input.sugerencias : []).map((x: unknown) => clean(x, 40)).filter(Boolean).slice(0, 4);
+    return json({ mensaje: clean(input.mensaje, 700) || "¿Qué te gustaría comer hoy?", sugerencias: propuesta.length ? [] : sugerencias, propuesta });
   } catch (err) {
     console.error(err);
     return json({ error: "error", mensaje: "No pude responder ahora. Intenta de nuevo." }, 500);

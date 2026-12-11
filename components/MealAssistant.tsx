@@ -7,8 +7,9 @@ type Rol = 'entrada' | 'principal' | 'bebida' | 'postre';
 const ROL_LABEL: Record<Rol, string> = { entrada: 'Entrada', principal: 'Plato principal', bebida: 'Bebida', postre: 'Postre' };
 const ROL_ORDEN: Rol[] = ['entrada', 'principal', 'bebida', 'postre'];
 
-type Propuesta = { rol: Rol; item: MenuItem; motivo: string };
-type Mensaje = { id: number; role: 'user' | 'assistant'; text: string; propuesta?: Propuesta[]; error?: boolean };
+type Propuesta = { rol: Rol; item: MenuItem; motivo: string; quitar: string[]; agregar: string[] };
+type Mensaje = { id: number; role: 'user' | 'assistant'; text: string; propuesta?: Propuesta[]; sugerencias?: string[]; error?: boolean };
+export type PlatoAsistente = { item: MenuItem; extras: string[]; removed: string[] };
 
 const SUGERENCIAS = [
   'Primero te cuento mis restricciones',
@@ -31,7 +32,7 @@ interface Props {
   categories: any[];
   getItemImageUrl: (imageUrl?: string | null) => string;
   /** Agrega platos simples al pedido de quien está seleccionado. */
-  onAddItems: (items: MenuItem[]) => Promise<void>;
+  onAddItems: (items: PlatoAsistente[]) => Promise<void>;
   /** True si el plato ya está en el pedido de quien está seleccionado. */
   isInCart: (item: MenuItem) => boolean;
   /** Abre el detalle del plato (para los que requieren elegir opciones). */
@@ -59,7 +60,7 @@ const MealAssistant: React.FC<Props> = ({ open, onClose, restaurantName, menuIte
     };
     return menuItems
       .filter(i => i.availability !== false && (i.stock_quantity === null || i.stock_quantity === undefined || i.stock_quantity > 0))
-      .map(i => ({ item: i, payload: { id: i.id, nombre: i.name, descripcion: i.description || '', categoria: ruta(i), tags: i.dietary_tags || [] } }));
+      .map(i => ({ item: i, payload: { id: i.id, nombre: i.name, descripcion: i.description || '', categoria: ruta(i), tags: i.dietary_tags || [], quitables: i.customer_customization?.ingredientsToRemove || [], agregables: i.customer_customization?.ingredientsToAdd || [] } }));
   }, [menuItems, categories]);
 
   const porId = useMemo(() => new Map(carta.map(c => [c.item.id, c.item])), [carta]);
@@ -76,7 +77,7 @@ const MealAssistant: React.FC<Props> = ({ open, onClose, restaurantName, menuIte
 
   const resumenParaIA = (m: Mensaje) => {
     if (!m.propuesta?.length) return m.text;
-    const lista = m.propuesta.map(p => `${ROL_LABEL[p.rol].toLowerCase()}: ${p.item.name}`).join('; ');
+    const lista = m.propuesta.map(p => `${ROL_LABEL[p.rol].toLowerCase()}: ${p.item.name}${p.quitar.length ? ` (sin ${p.quitar.join(', ')})` : ''}${p.agregar.length ? ` (con ${p.agregar.join(', ')})` : ''}`).join('; ');
     return `${m.text}\n(Propuesta actual — ${lista})`;
   };
 
@@ -102,10 +103,10 @@ const MealAssistant: React.FC<Props> = ({ open, onClose, restaurantName, menuIte
         setMensajes(prev => [...prev, { id: ++idRef.current, role: 'assistant', text: msg, error: true }]);
       } else {
         const propuesta: Propuesta[] = (data.propuesta || [])
-          .map((p: any) => ({ rol: p.rol as Rol, item: porId.get(p.id) as MenuItem, motivo: p.motivo || '' }))
+          .map((p: any) => ({ rol: p.rol as Rol, item: porId.get(p.id) as MenuItem, motivo: p.motivo || '', quitar: p.quitar || [], agregar: p.agregar || [] }))
           .filter((p: Propuesta) => p.item && ROL_ORDEN.includes(p.rol))
           .sort((a: Propuesta, b: Propuesta) => ROL_ORDEN.indexOf(a.rol) - ROL_ORDEN.indexOf(b.rol));
-        setMensajes(prev => [...prev, { id: ++idRef.current, role: 'assistant', text: data.mensaje, propuesta }]);
+        setMensajes(prev => [...prev, { id: ++idRef.current, role: 'assistant', text: data.mensaje, propuesta, sugerencias: propuesta.length ? [] : (data.sugerencias || []) }]);
       }
     } catch {
       setMensajes(prev => [...prev, { id: ++idRef.current, role: 'assistant', text: 'No pude responder ahora. Intenta de nuevo.', error: true }]);
@@ -115,7 +116,7 @@ const MealAssistant: React.FC<Props> = ({ open, onClose, restaurantName, menuIte
   };
 
   const agregarTodo = async (propuesta: Propuesta[]) => {
-    const simples = propuesta.map(p => p.item).filter(i => !tieneVariantes(i) && !isInCart(i));
+    const simples = propuesta.filter(p => !tieneVariantes(p.item) && !isInCart(p.item)).map(p => ({ item: p.item, extras: p.agregar, removed: p.quitar }));
     if (simples.length === 0) return;
     setAgregando(true);
     try { await onAddItems(simples); } finally { setAgregando(false); }
@@ -178,6 +179,12 @@ const MealAssistant: React.FC<Props> = ({ open, onClose, restaurantName, menuIte
                             <p className="text-[10px] font-bold uppercase tracking-wider text-primary">{ROL_LABEL[p.rol]}</p>
                             <p className="text-white font-semibold text-[14px] leading-tight truncate">{p.item.name}</p>
                             {p.motivo && <p className="text-white/55 text-[12px] leading-snug mt-0.5">{p.motivo}</p>}
+                            {(p.quitar.length > 0 || p.agregar.length > 0) && (
+                              <div className="flex flex-wrap gap-1 mt-1.5">
+                                {p.quitar.map(q => <span key={`q-${q}`} className="px-2 py-0.5 rounded-full bg-red-500/15 text-red-300 text-[11px] font-semibold">Sin {q}</span>)}
+                                {p.agregar.map(a => <span key={`a-${a}`} className="px-2 py-0.5 rounded-full bg-primary/15 text-primary text-[11px] font-semibold">Con {a}</span>)}
+                              </div>
+                            )}
                             <div className="flex items-center justify-between mt-1.5">
                               <span className="text-white/90 text-[13px] font-bold">{formatPrice(p.item.price)}</span>
                               <span className="flex items-center gap-3">
@@ -233,13 +240,18 @@ const MealAssistant: React.FC<Props> = ({ open, onClose, restaurantName, menuIte
       </div>
 
       <div className="px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] border-t border-white/5 bg-background-dark">
-        {mensajes.length === 0 && (
-          <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pb-3">
-            {SUGERENCIAS.map(s => (
-              <button key={s} type="button" onClick={() => enviar(s)} className="shrink-0 h-9 px-3.5 rounded-full bg-white/5 border border-white/10 text-white/85 text-[12px] font-medium active:scale-95 transition-all whitespace-nowrap">{s}</button>
-            ))}
-          </div>
-        )}
+        {(() => {
+          const ultimo = mensajes[mensajes.length - 1];
+          const chips = mensajes.length === 0 ? SUGERENCIAS : (!pensando && ultimo?.role === 'assistant' && !ultimo.propuesta?.length ? ultimo.sugerencias || [] : []);
+          if (chips.length === 0) return null;
+          return (
+            <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pb-3">
+              {chips.map(c => (
+                <button key={c} type="button" onClick={() => enviar(c)} className="shrink-0 h-9 px-3.5 rounded-full bg-white/5 border border-white/10 text-white/85 text-[12px] font-medium active:scale-95 transition-all whitespace-nowrap">{c}</button>
+              ))}
+            </div>
+          );
+        })()}
         <form onSubmit={e => { e.preventDefault(); enviar(texto); }} className="flex items-end gap-2">
           <textarea
             ref={inputRef}
