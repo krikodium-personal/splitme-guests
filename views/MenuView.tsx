@@ -7,6 +7,7 @@ import { getInitials, getGuestColor } from './GuestInfoView';
 import WaiterRequestModal from './WaiterRequestModal';
 import WaiterTabButton, { WAITER_TAB_INTRO_MS } from '../components/WaiterTabButton';
 import { UpsellSheet, UpsellStrip } from '../components/UpsellSuggestions';
+import MealAssistant from '../components/MealAssistant';
 import { getUpsellSuggestions } from '../lib/upsell';
 import { getVariantGroups } from '../lib/variantDisplay';
 import { supabase } from '../lib/supabase';
@@ -257,6 +258,7 @@ const MenuView: React.FC<MenuViewProps> = ({
   const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
   const [isWaiterModalOpen, setIsWaiterModalOpen] = useState(false);
   const crossGuestConfirmedRef = useRef(false);
+  const [isAssistantOpen, setIsAssistantOpen] = useState(false);
   const [crossGuestPendingAction, setCrossGuestPendingAction] = useState<(() => void) | null>(null);
   const [allBanners, setAllBanners] = useState<MenuBanner[]>([]);
   const pendingSubcategoryRef = useRef<string | null>(null);
@@ -739,6 +741,21 @@ const MenuView: React.FC<MenuViewProps> = ({
   };
 
   const hasAnyVariants = (i: MenuItem) => (i.variant_groups?.length || 0) > 0;
+
+  const handleAssistantAdd = async (items: MenuItem[]) => {
+    if (identifiedGuestId && selectedGuestId !== identifiedGuestId && !crossGuestConfirmedRef.current) {
+      setCrossGuestPendingAction(() => () => handleAssistantAdd(items));
+      return;
+    }
+    for (const item of items) {
+      try {
+        await onAddToCart(item, selectedGuestId, [], []);
+      } catch (error: any) {
+        if (error?.message === 'PRODUCTO_NO_DISPONIBLE') { setShowUnavailableModal(true); return; }
+        console.error('Error al agregar item:', error);
+      }
+    }
+  };
 
   const handleIncrement = async (e: React.MouseEvent, item: MenuItem) => {
     e.stopPropagation();
@@ -1299,6 +1316,15 @@ const MenuView: React.FC<MenuViewProps> = ({
               <span className="text-white/55">{restaurant?.name || 'The Burger Joint'}</span>
             </h1>
           </div>
+          <button
+            type="button"
+            onClick={() => setIsAssistantOpen(true)}
+            aria-label="Abrir el asistente de comidas"
+            className="h-9 pl-2.5 pr-3.5 rounded-full bg-primary/15 border border-primary/30 text-primary flex items-center gap-1.5 text-[12px] font-bold active:scale-95 transition-all"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">auto_awesome</span>
+            Asistente
+          </button>
         </div>
 
         <div ref={guestsRowRef} className="flex gap-4 overflow-x-auto no-scrollbar px-6 pt-2 pb-1 items-start flex-nowrap snap-x touch-pan-x">
@@ -2388,6 +2414,17 @@ const MenuView: React.FC<MenuViewProps> = ({
           }}
         />
       )}
+      <MealAssistant
+        open={isAssistantOpen}
+        onClose={() => setIsAssistantOpen(false)}
+        restaurantName={restaurant?.name}
+        menuItems={menuItems}
+        categories={supabaseCategories}
+        getItemImageUrl={getItemImageUrl}
+        onAddItems={handleAssistantAdd}
+        isInCart={(item) => !!getSimpleCartItemForGuest(item.id)}
+        onOpenItem={(item) => { setIsAssistantOpen(false); handleOpenPdp(item); }}
+      />
       {waiter ? (
         <>
           <WaiterTabButton

@@ -1,0 +1,264 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { MenuItem } from '../types';
+import { supabase } from '../lib/supabase';
+import { formatPrice } from '../lib/currency';
+
+type Rol = 'entrada' | 'principal' | 'bebida' | 'postre';
+const ROL_LABEL: Record<Rol, string> = { entrada: 'Entrada', principal: 'Plato principal', bebida: 'Bebida', postre: 'Postre' };
+const ROL_ORDEN: Rol[] = ['entrada', 'principal', 'bebida', 'postre'];
+
+type Propuesta = { rol: Rol; item: MenuItem; motivo: string };
+type Mensaje = { id: number; role: 'user' | 'assistant'; text: string; propuesta?: Propuesta[]; error?: boolean };
+
+const SUGERENCIAS = [
+  'Primero te cuento mis restricciones',
+  'Estoy en una dieta',
+  'Estoy para carne',
+  'Algo liviano',
+  'Quiero algo vegetariano',
+  'Tengo mucha hambre',
+  'Sin gluten',
+  'Algo rápido',
+];
+
+const SALUDO = '¿Qué te gustaría comer hoy?';
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  restaurantName?: string;
+  menuItems: MenuItem[];
+  categories: any[];
+  getItemImageUrl: (imageUrl?: string | null) => string;
+  /** Agrega platos simples al pedido de quien está seleccionado. */
+  onAddItems: (items: MenuItem[]) => Promise<void>;
+  /** True si el plato ya está en el pedido de quien está seleccionado. */
+  isInCart: (item: MenuItem) => boolean;
+  /** Abre el detalle del plato (para los que requieren elegir opciones). */
+  onOpenItem: (item: MenuItem) => void;
+}
+
+const tieneVariantes = (i: MenuItem) => (i.variant_groups?.length || 0) > 0;
+
+const MealAssistant: React.FC<Props> = ({ open, onClose, restaurantName, menuItems, categories, getItemImageUrl, onAddItems, isInCart, onOpenItem }) => {
+  const [mensajes, setMensajes] = useState<Mensaje[]>([]);
+  const [texto, setTexto] = useState('');
+  const [pensando, setPensando] = useState(false);
+  const [agregando, setAgregando] = useState(false);
+  const finRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const idRef = useRef(0);
+
+  // Carta compacta que se envía al asistente: solo platos disponibles, con su categoría.
+  const carta = useMemo(() => {
+    const porId = new Map<string, any>((categories || []).map((c: any) => [c.id, c]));
+    const ruta = (i: MenuItem) => {
+      const sub = i.subcategory_id ? porId.get(i.subcategory_id) : null;
+      const cat = porId.get(i.category_id) || (sub?.parent_id ? porId.get(sub.parent_id) : null);
+      return [cat?.name, sub && sub.id !== cat?.id ? sub.name : null].filter(Boolean).join(' > ') || 'Otros';
+    };
+    return menuItems
+      .filter(i => i.availability !== false && (i.stock_quantity === null || i.stock_quantity === undefined || i.stock_quantity > 0))
+      .map(i => ({ item: i, payload: { id: i.id, nombre: i.name, descripcion: i.description || '', categoria: ruta(i), tags: i.dietary_tags || [] } }));
+  }, [menuItems, categories]);
+
+  const porId = useMemo(() => new Map(carta.map(c => [c.item.id, c.item])), [carta]);
+
+  useEffect(() => { finRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [mensajes, pensando]);
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, [open]);
+
+  if (!open) return null;
+
+  const resumenParaIA = (m: Mensaje) => {
+    if (!m.propuesta?.length) return m.text;
+    const lista = m.propuesta.map(p => `${ROL_LABEL[p.rol].toLowerCase()}: ${p.item.name}`).join('; ');
+    return `${m.text}\n(Propuesta actual — ${lista})`;
+  };
+
+  const enviar = async (contenido: string) => {
+    const t = contenido.trim();
+    if (!t || pensando) return;
+    const usuario: Mensaje = { id: ++idRef.current, role: 'user', text: t };
+    const historial = [...mensajes.filter(m => !m.error), usuario];
+    setMensajes(prev => [...prev, usuario]);
+    setTexto('');
+    setPensando(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('meal-assistant', {
+        body: {
+          restaurante: restaurantName || '',
+          menu: carta.map(c => c.payload),
+          mensajes: historial.map(m => ({ role: m.role, content: m.role === 'assistant' ? resumenParaIA(m) : m.text })),
+        },
+      });
+      if (error || !data?.mensaje) {
+        let msg = 'No pude responder ahora. Intenta de nuevo.';
+        try { const j = await (error as any)?.context?.json?.(); if (j?.mensaje) msg = j.mensaje; } catch { /* sin detalle */ }
+        setMensajes(prev => [...prev, { id: ++idRef.current, role: 'assistant', text: msg, error: true }]);
+      } else {
+        const propuesta: Propuesta[] = (data.propuesta || [])
+          .map((p: any) => ({ rol: p.rol as Rol, item: porId.get(p.id) as MenuItem, motivo: p.motivo || '' }))
+          .filter((p: Propuesta) => p.item && ROL_ORDEN.includes(p.rol))
+          .sort((a: Propuesta, b: Propuesta) => ROL_ORDEN.indexOf(a.rol) - ROL_ORDEN.indexOf(b.rol));
+        setMensajes(prev => [...prev, { id: ++idRef.current, role: 'assistant', text: data.mensaje, propuesta }]);
+      }
+    } catch {
+      setMensajes(prev => [...prev, { id: ++idRef.current, role: 'assistant', text: 'No pude responder ahora. Intenta de nuevo.', error: true }]);
+    } finally {
+      setPensando(false);
+    }
+  };
+
+  const agregarTodo = async (propuesta: Propuesta[]) => {
+    const simples = propuesta.map(p => p.item).filter(i => !tieneVariantes(i) && !isInCart(i));
+    if (simples.length === 0) return;
+    setAgregando(true);
+    try { await onAddItems(simples); } finally { setAgregando(false); }
+  };
+
+  const ultimaPropuestaId = [...mensajes].reverse().find(m => m.propuesta?.length)?.id;
+
+  return (
+    <div className="fixed inset-0 z-[150] max-w-md mx-auto bg-background-dark flex flex-col animate-fade-in" role="dialog" aria-modal="true" aria-label="Asistente de comidas">
+      <header className="flex items-center gap-3 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3 border-b border-white/5">
+        <button onClick={onClose} aria-label="Cerrar asistente" className="size-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white active:scale-95 transition-all">
+          <span className="material-symbols-outlined text-[20px]">close</span>
+        </button>
+        <div className="flex-1 min-w-0">
+          <p className="text-white font-bold text-[15px] leading-tight flex items-center gap-1.5">
+            <span className="material-symbols-outlined text-primary text-[18px]" aria-hidden="true">auto_awesome</span>
+            Asistente de comidas
+          </p>
+          <p className="text-[11px] text-white/45 truncate">{restaurantName || 'Te ayudo a armar tu comida'}</p>
+        </div>
+        {mensajes.length > 0 && (
+          <button onClick={() => { setMensajes([]); setTexto(''); }} className="text-[12px] font-semibold text-white/55 px-3 h-9 rounded-full bg-white/5 border border-white/10 active:scale-95">
+            Reiniciar
+          </button>
+        )}
+      </header>
+
+      <div className="flex-1 overflow-y-auto px-4 py-5 space-y-4">
+        {mensajes.length === 0 ? (
+          <div className="pt-10 text-center">
+            <div className="size-14 rounded-2xl bg-primary/15 flex items-center justify-center mx-auto mb-5">
+              <span className="material-symbols-outlined text-primary text-[28px]" aria-hidden="true">auto_awesome</span>
+            </div>
+            <h2 className="text-white font-black text-[22px] leading-tight mb-2">{SALUDO}</h2>
+            <p className="text-text-secondary text-[13px] max-w-[280px] mx-auto">
+              Cuéntame qué se te antoja y te armo una comida completa con los platos de la carta.
+            </p>
+          </div>
+        ) : (
+          mensajes.map(m => (
+            <div key={m.id} className={m.role === 'user' ? 'flex justify-end' : 'flex flex-col items-start gap-3'}>
+              <div className={m.role === 'user'
+                ? 'max-w-[85%] rounded-2xl rounded-br-md bg-primary text-black px-4 py-2.5 text-[14px] font-medium'
+                : `max-w-[92%] text-[14px] leading-relaxed ${m.error ? 'text-red-300' : 'text-white/90'}`}>
+                {m.text}
+              </div>
+
+              {m.propuesta && m.propuesta.length > 0 && (
+                <div className="w-full rounded-3xl bg-surface-dark border border-white/10 overflow-hidden">
+                  <ul>
+                    {m.propuesta.map((p, idx) => {
+                      const enPedido = isInCart(p.item);
+                      const actual = m.id === ultimaPropuestaId;
+                      return (
+                        <li key={p.rol} className={`flex gap-3 p-3.5 ${idx > 0 ? 'border-t border-white/5' : ''}`}>
+                          <button type="button" onClick={() => onOpenItem(p.item)} aria-label={`Ver ${p.item.name}`} className="size-16 rounded-2xl overflow-hidden bg-white/5 shrink-0">
+                            {getItemImageUrl(p.item.image_url) && <img src={getItemImageUrl(p.item.image_url)} alt="" className="w-full h-full object-cover" />}
+                          </button>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-primary">{ROL_LABEL[p.rol]}</p>
+                            <p className="text-white font-semibold text-[14px] leading-tight truncate">{p.item.name}</p>
+                            {p.motivo && <p className="text-white/55 text-[12px] leading-snug mt-0.5">{p.motivo}</p>}
+                            <div className="flex items-center justify-between mt-1.5">
+                              <span className="text-white/90 text-[13px] font-bold">{formatPrice(p.item.price)}</span>
+                              <span className="flex items-center gap-3">
+                                {tieneVariantes(p.item) && !enPedido && (
+                                  <button type="button" onClick={() => onOpenItem(p.item)} className="text-[12px] font-bold text-primary">Elegir opciones</button>
+                                )}
+                                {enPedido && <span className="text-[12px] font-bold text-green-400 flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">check</span>En tu pedido</span>}
+                                {actual && !enPedido && !pensando && (
+                                  <button type="button" onClick={() => enviar(`Cambia ${p.rol === 'bebida' ? 'la bebida' : p.rol === 'postre' ? 'el postre' : p.rol === 'entrada' ? 'la entrada' : 'el plato principal'} por otra opción`)} className="text-[12px] font-semibold text-white/60 underline underline-offset-2">Cambiar</button>
+                                )}
+                              </span>
+                            </div>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <div className="border-t border-white/10 p-3.5 bg-white/[0.03]">
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="text-white/60 text-[12px]">Total de la comida</span>
+                      <span className="text-white font-black text-[16px]">{formatPrice(m.propuesta.reduce((s, p) => s + Number(p.item.price || 0), 0))}</span>
+                    </div>
+                    {(() => {
+                      const pendientes = m.propuesta.filter(p => !tieneVariantes(p.item) && !isInCart(p.item));
+                      const todoEnPedido = m.propuesta.every(p => isInCart(p.item));
+                      if (todoEnPedido) {
+                        return <button type="button" onClick={onClose} className="w-full h-12 rounded-2xl bg-primary text-black font-black text-[14px] active:scale-[0.98] transition-all">Ver mi pedido</button>;
+                      }
+                      if (m.id !== ultimaPropuestaId) return null;
+                      return (
+                        <div className="flex gap-2.5">
+                          <button type="button" onClick={() => inputRef.current?.focus()} className="flex-1 h-12 rounded-2xl bg-white/5 border border-white/10 text-white font-bold text-[13px] active:scale-[0.98]">Cambiar algo</button>
+                          <button type="button" disabled={agregando || pendientes.length === 0} onClick={() => agregarTodo(m.propuesta!)} className="flex-[1.4] h-12 rounded-2xl bg-primary text-black font-black text-[13px] disabled:opacity-50 active:scale-[0.98] transition-all">
+                            {agregando ? 'Agregando…' : pendientes.length === 0 ? 'Elige las opciones' : 'Agregar todo al pedido'}
+                          </button>
+                        </div>
+                      );
+                    })()}
+                    <p className="text-[11px] text-white/35 mt-2.5 leading-snug">Si tienes alergias, confirma los ingredientes con tu mesero.</p>
+                  </div>
+                </div>
+              )}
+            </div>
+          ))
+        )}
+        {pensando && (
+          <div className="flex items-center gap-1.5 text-white/50 text-[13px]" role="status" aria-live="polite">
+            <span className="size-1.5 rounded-full bg-primary animate-pulse" /><span className="size-1.5 rounded-full bg-primary animate-pulse [animation-delay:150ms]" /><span className="size-1.5 rounded-full bg-primary animate-pulse [animation-delay:300ms]" />
+            <span className="ml-1">Armando tu comida…</span>
+          </div>
+        )}
+        <div ref={finRef} />
+      </div>
+
+      <div className="px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] border-t border-white/5 bg-background-dark">
+        {mensajes.length === 0 && (
+          <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pb-3">
+            {SUGERENCIAS.map(s => (
+              <button key={s} type="button" onClick={() => enviar(s)} className="shrink-0 h-9 px-3.5 rounded-full bg-white/5 border border-white/10 text-white/85 text-[12px] font-medium active:scale-95 transition-all whitespace-nowrap">{s}</button>
+            ))}
+          </div>
+        )}
+        <form onSubmit={e => { e.preventDefault(); enviar(texto); }} className="flex items-end gap-2">
+          <textarea
+            ref={inputRef}
+            value={texto}
+            onChange={e => setTexto(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar(texto); } }}
+            rows={1}
+            maxLength={500}
+            placeholder="Escribe lo que se te antoja…"
+            aria-label="Escribe lo que quieres comer"
+            className="flex-1 resize-none max-h-28 rounded-2xl bg-white/5 border border-white/10 px-4 py-3 text-[14px] text-white placeholder:text-white/35 focus:outline-none focus:border-primary/60"
+          />
+          <button type="submit" disabled={!texto.trim() || pensando} aria-label="Enviar" className="size-12 rounded-full bg-primary text-black flex items-center justify-center shrink-0 disabled:opacity-40 active:scale-95 transition-all">
+            <span className="material-symbols-outlined text-[22px]">arrow_upward</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+export default MealAssistant;
