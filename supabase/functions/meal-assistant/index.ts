@@ -2,6 +2,13 @@
 // y devuelve un mensaje + una propuesta de comida completa (entrada, principal, bebida, postre).
 // Usa el secreto ANTHROPIC_API_KEY de Supabase. Sin la clave responde 503 y la app lo avisa.
 
+// Crédito de IA: cada respuesta se descuenta del saldo de la cadena (tablas chain_accounts / ai_credit_ledger).
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const rest = (path: string, init: RequestInit = {}) =>
+  fetch(`${SUPABASE_URL}/rest/v1/${path}`, { ...init, headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json", ...(init.headers ?? {}) } });
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -110,6 +117,16 @@ Deno.serve(async (req) => {
     if (limited(ip)) return json({ error: "limite", mensaje: "Hiciste muchas consultas seguidas. Espera unos minutos." }, 429);
 
     const body = await req.json().catch(() => ({}));
+
+    // Cadena del local y saldo de crédito de IA
+    const branchId = String(body.branchId ?? "");
+    if (!UUID.test(branchId)) return json({ error: "datos", mensaje: "Faltan datos." }, 400);
+    const br = await rest(`branches?id=eq.${branchId}&select=chain_id`).then((r) => r.json()).catch(() => []);
+    const chainId: string | null = Array.isArray(br) ? br[0]?.chain_id ?? null : null;
+    if (!chainId) return json({ error: "datos", mensaje: "Faltan datos." }, 400);
+    const saldo = await rest("rpc/ai_balance", { method: "POST", body: JSON.stringify({ p_chain: chainId }) }).then((r) => r.json()).catch(() => 0);
+    if (!(Number(saldo) > 0)) return json({ error: "sin_credito", mensaje: "El asistente no está disponible por ahora." }, 402);
+
     const menu = Array.isArray(body.menu) ? body.menu.slice(0, MAX_MENU_ITEMS) : [];
     const mensajes = Array.isArray(body.mensajes) ? body.mensajes.slice(-MAX_MESSAGES) : [];
     if (menu.length === 0 || mensajes.length === 0) return json({ error: "datos", mensaje: "Faltan datos." }, 400);
@@ -185,7 +202,8 @@ Deno.serve(async (req) => {
       });
     const sugerencias = (Array.isArray(input.sugerencias) ? input.sugerencias : []).map((x: unknown) => clean(x, 40)).filter(Boolean).slice(0, 4);
     const u = out.usage ?? {};
-    return json({ mensaje: clean(input.mensaje, 700) || "¿Qué te gustaría comer hoy?", sugerencias: propuesta.length ? [] : sugerencias, propuesta, uso: { entrada: u.input_tokens, cache_escritura: u.cache_creation_input_tokens, cache_lectura: u.cache_read_input_tokens, salida: u.output_tokens } });
+    await rest("rpc/ai_debit", { method: "POST", body: JSON.stringify({ p_chain: chainId, p_feature: "asistente", p_model: MODEL, p_in: u.input_tokens ?? 0, p_cw: u.cache_creation_input_tokens ?? 0, p_cr: u.cache_read_input_tokens ?? 0, p_out: u.output_tokens ?? 0 }) }).catch((e) => console.error("ai_debit", e));
+    return json({ mensaje: clean(input.mensaje, 700) || "¿Qué te gustaría comer hoy?", sugerencias: propuesta.length ? [] : sugerencias, propuesta });
   } catch (err) {
     console.error(err);
     return json({ error: "error", mensaje: "No pude responder ahora. Intenta de nuevo." }, 500);

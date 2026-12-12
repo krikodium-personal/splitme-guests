@@ -28,6 +28,8 @@ interface Props {
   open: boolean;
   onClose: () => void;
   restaurantName?: string;
+  /** Local (branch) del comensal: sirve para saber a qué cadena se le descuenta el crédito de IA. */
+  branchId?: string;
   menuItems: MenuItem[];
   categories: any[];
   getItemImageUrl: (imageUrl?: string | null) => string;
@@ -41,7 +43,7 @@ interface Props {
 
 const tieneVariantes = (i: MenuItem) => (i.variant_groups?.length || 0) > 0;
 
-const MealAssistant: React.FC<Props> = ({ open, onClose, restaurantName, menuItems, categories, getItemImageUrl, onAddItems, isInCart, onOpenItem }) => {
+const MealAssistant: React.FC<Props> = ({ open, onClose, restaurantName, branchId, menuItems, categories, getItemImageUrl, onAddItems, isInCart, onOpenItem }) => {
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const [texto, setTexto] = useState('');
   const [pensando, setPensando] = useState(false);
@@ -94,6 +96,7 @@ const MealAssistant: React.FC<Props> = ({ open, onClose, restaurantName, menuIte
       const { data, error } = await supabase.functions.invoke('meal-assistant', {
         body: {
           restaurante: restaurantName || '',
+          branchId,
           menu: carta.map(c => c.payload),
           mensajes: historial.map(m => ({ role: m.role, content: m.role === 'assistant' ? resumenParaIA(m) : m.text })),
         },

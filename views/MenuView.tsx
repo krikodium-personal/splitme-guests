@@ -2418,6 +2418,7 @@ const MenuView: React.FC<MenuViewProps> = ({
         open={isAssistantOpen}
         onClose={() => setIsAssistantOpen(false)}
         restaurantName={restaurant?.name}
+        branchId={restaurant?.id}
         menuItems={menuItems}
         categories={supabaseCategories}
         getItemImageUrl={getItemImageUrl}

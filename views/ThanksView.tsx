@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { supabase } from '../lib/supabase';
 
 interface ThanksViewProps {
   restaurant?: any;
@@ -13,7 +14,24 @@ const socialLink = (value: string | null | undefined, base: string): string | nu
   return `${base}${v.replace(/^@/, '').replace(/^\/+/, '')}`;
 };
 
-const ThanksView: React.FC<ThanksViewProps> = ({ restaurant, onBackToMenu }) => {
+const REDES = ['instagram', 'tiktok', 'facebook', 'youtube', 'website'] as const;
+
+const ThanksView: React.FC<ThanksViewProps> = ({ restaurant: local, onBackToMenu }) => {
+  // Las redes marcadas como «generales de la cadena» (Mi cuenta) reemplazan a las del local.
+  const [cadena, setCadena] = useState<any>(null);
+  useEffect(() => {
+    if (!local?.chain_id) return;
+    let vivo = true;
+    supabase.from('chains').select('instagram_url, tiktok_url, facebook_url, youtube_url, website_url, social_scope').eq('id', local.chain_id).maybeSingle()
+      .then(({ data }: any) => { if (vivo && data) setCadena(data); });
+    return () => { vivo = false; };
+  }, [local?.chain_id]);
+  const restaurant = React.useMemo(() => {
+    if (!cadena) return local;
+    const r = { ...local };
+    REDES.forEach(k => { if (cadena.social_scope?.[k] === 'chain') r[`${k}_url`] = cadena[`${k}_url`]; });
+    return r;
+  }, [local, cadena]);
   const instagram = socialLink(restaurant?.instagram_url, 'https://www.instagram.com/');
   const tiktok = socialLink(restaurant?.tiktok_url, 'https://www.tiktok.com/@');
   const facebook = socialLink(restaurant?.facebook_url, 'https://www.facebook.com/');
