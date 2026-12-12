@@ -1,4 +1,5 @@
 import { contentOwnerFilter, appliesHere } from './menuScope';
+import { usePlanFeatures } from './planFeatures';
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from './supabase';
 import { formatPrice } from './currency';
@@ -245,6 +246,7 @@ const useMinuteClock = (): Date => {
 
 /** Promos vigentes por menu_item_id. Se re-evalúa cada minuto para que las franjas horarias aparezcan/desaparezcan solas. */
 export const useLivePromotions = (restaurantId?: string | null): Map<string, Promotion> => {
+  const plan = usePlanFeatures(restaurantId);
   const [promotions, setPromotions] = useState<Promotion[]>([]);
   const [links, setLinks] = useState<PromotionMenuItem[]>([]);
   const now = useMinuteClock();
@@ -290,7 +292,7 @@ export const useLivePromotions = (restaurantId?: string | null): Map<string, Pro
     return () => { cancelled = true; };
   }, [restaurantId]);
 
-  return useMemo(() => buildLivePromotionMap(promotions, links, now), [promotions, links, now]);
+  return useMemo(() => (plan.promotions ? buildLivePromotionMap(promotions, links, now) : new Map<string, Promotion>()), [plan.promotions, promotions, links, now]);
 };
 
 const sortTiers = (tiers: BillTier[] | null | undefined): BillTier[] =>
@@ -366,6 +368,7 @@ const ORDER_DISCOUNT_COLUMNS = 'subtotal_amount, discount_percent, discount_amou
 
 /** Descuento por monto de cuenta de la mesa, en vivo (la DB lo recalcula con cada envío). */
 export const useOrderBillDiscount = (orderId?: string | null, restaurantId?: string | null): OrderBillDiscount => {
+  const plan = usePlanFeatures(restaurantId);
   const [order, setOrder] = useState<OrderDiscountRow | null>(null);
   const [billPromos, setBillPromos] = useState<Promotion[]>([]);
   const now = useMinuteClock();
@@ -436,8 +439,8 @@ export const useOrderBillDiscount = (orderId?: string | null, restaurantId?: str
       subtotal: Number(order?.subtotal_amount) || 0,
       amount: Number(order?.discount_amount) || 0,
       locked: !!order?.discount_locked,
-      tiers: sortTiers((assigned ?? live)?.bill_tiers),
+      tiers: plan.promotions ? sortTiers((assigned ?? live)?.bill_tiers) : [],
       promotionName: (assigned ?? live)?.name ?? null,
     };
-  }, [order, billPromos, now]);
+  }, [order, billPromos, now, plan.promotions]);
 };

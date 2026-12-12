@@ -30,6 +30,13 @@ Deno.serve(async (req) => {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
+    // Límite por plan: si el plan del restaurante no incluye pagos en la mesa, no se cobra desde la app de comensal.
+    const planOrder = orderId ? (await admin.from("orders").select("branch_id").eq("id", orderId).maybeSingle()).data : null;
+    const { data: planFeatures } = await admin.rpc("branch_plan_features", { p_branch: planOrder?.branch_id ?? null });
+    if (planFeatures?.payments === false) {
+      return json({ error: "plan_sin_pagos", message: "Este restaurante no tiene habilitado el pago desde la mesa. Pide la cuenta al mesero." }, 403);
+    }
+
     let alreadyPaid = false;
     if (chargeId) {
       // División con cargo propio: pagada si el cargo está pagado o ya hay un pago aprobado para ese cargo

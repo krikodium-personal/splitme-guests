@@ -59,6 +59,9 @@ interface OrderSummaryViewProps {
   onEditItem: (cartItem: OrderItem) => void;
   onSendGroup: (groupKey: OrderGroupKey) => void;
   onPay?: (scope: PaymentScope) => void;
+  /** false si el plan del restaurante no incluye pagar desde la mesa: se pide la cuenta al mesero. */
+  canPay?: boolean;
+  onRequestBill?: () => Promise<boolean>;
   /** Volver al menú de la misma mesa (cuando no queda nada por pagar). */
   onGoToMenu?: () => void;
   /** Terminar la visita (propina y cierre) cuando todo está servido y pagado. */
@@ -81,7 +84,7 @@ interface OrderSummaryViewProps {
 }
 
 const OrderSummaryView: React.FC<OrderSummaryViewProps> = ({ 
-  guests, cart, cancelledItems = [], batches, onBack, onSendGroup, onPay, sendingGroup = null, onUpdateQuantity, onRemoveItemFromBatch, onDiscardUnsent, onGoToMenu, onCloseTable, alreadyPaidTotal = 0, menuItems, categories, currentGuestId, waiter, tableNumber, activeOrderId, restaurant, billDiscount
+  guests, cart, cancelledItems = [], batches, onBack, onSendGroup, onPay, sendingGroup = null, onUpdateQuantity, onRemoveItemFromBatch, onDiscardUnsent, onGoToMenu, onCloseTable, canPay = true, onRequestBill, alreadyPaidTotal = 0, menuItems, categories, currentGuestId, waiter, tableNumber, activeOrderId, restaurant, billDiscount
 }) => {
   const getItemImageUrl = (imageUrl?: string | null) => (imageUrl || '').trim() || restaurant?.logo_url || '';
   const [isWaiterModalOpen, setIsWaiterModalOpen] = useState(false);
@@ -90,6 +93,8 @@ const OrderSummaryView: React.FC<OrderSummaryViewProps> = ({
   const [showUnservedModal, setShowUnservedModal] = useState(false);
   // El comensal ya eligió «seguir pidiendo» en el modal anterior: el siguiente modal no le ofrece cerrar la mesa
   const [keepOrderingIntent, setKeepOrderingIntent] = useState(false);
+  const [pidiendoCuenta, setPidiendoCuenta] = useState(false);
+  const [cuentaPedida, setCuentaPedida] = useState(false);
   const [itemToRemoveFromBatch, setItemToRemoveFromBatch] = useState<OrderItem | null>(null);
 
   // Debug: Log waiter data
@@ -695,7 +700,20 @@ const OrderSummaryView: React.FC<OrderSummaryViewProps> = ({
                 <span>Cerrar la mesa</span>
               </button>
             </>
-          ) : allPaid ? null : confirmedItems.length > 0 && (isCurrentUserHost ? (
+          ) : allPaid ? null : confirmedItems.length > 0 && !canPay ? (
+            <>
+              <button disabled={pidiendoCuenta || cuentaPedida} onClick={async () => {
+                setPidiendoCuenta(true);
+                const ok = onRequestBill ? await onRequestBill() : false;
+                setPidiendoCuenta(false);
+                if (ok) setCuentaPedida(true); else alert('No se pudo avisar al mesero. Intenta de nuevo o llámalo.');
+              }} className="w-full h-14 rounded-2xl font-black flex items-center justify-center gap-2 transition-all bg-primary hover:bg-primary-dark active:scale-[0.98] text-black shadow-xl shadow-primary/20 disabled:opacity-60">
+                <span className="material-symbols-outlined font-black">{cuentaPedida ? 'check' : 'receipt_long'}</span>
+                <span>{cuentaPedida ? 'El mesero ya viene con la cuenta' : pidiendoCuenta ? 'Avisando al mesero…' : 'Pedir la cuenta al mesero'}</span>
+              </button>
+              <p className="px-2 text-xs text-text-secondary text-center leading-snug">En este restaurante la cuenta se paga con el mesero.</p>
+            </>
+          ) : confirmedItems.length > 0 && (isCurrentUserHost ? (
             <button onClick={() => {
               setKeepOrderingIntent(false);
               if (pendingItems.length > 0) setShowUnsentProductsModal(true);

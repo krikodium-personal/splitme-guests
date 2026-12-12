@@ -48,6 +48,9 @@ const getServiceTime = (createdAt: string | undefined, servedAt: string | undefi
 };
 
 interface OrderProgressViewProps {
+  /** false si el plan del restaurante no incluye pagar desde la mesa. */
+  canPay?: boolean;
+  onRequestBill?: () => Promise<boolean>;
   cart: OrderItem[];
   batches: OrderBatch[];
   activeOrderId?: string | null;
@@ -63,8 +66,10 @@ interface OrderProgressViewProps {
 }
 
 const OrderProgressView: React.FC<OrderProgressViewProps> = ({ 
-  cart, batches: initialBatches, activeOrderId, onNext, onBack, onRedirectToFeedback, onRemoveItemFromBatch, tableNumber, menuItems, categories = [], cancelledItems = []
+  cart, batches: initialBatches, activeOrderId, onNext, onBack, onRedirectToFeedback, onRemoveItemFromBatch, tableNumber, menuItems, categories = [], cancelledItems = [], canPay = true, onRequestBill
 }) => {
+  const [pidiendoCuenta, setPidiendoCuenta] = useState(false);
+  const [cuentaPedida, setCuentaPedida] = useState(false);
   const [localBatches, setLocalBatches] = useState<OrderBatch[]>(initialBatches);
   const [orderStatus, setOrderStatus] = useState<string>('ABIERTO');
   const [isFlickering, setIsFlickering] = useState(false);
@@ -419,6 +424,21 @@ const OrderProgressView: React.FC<OrderProgressViewProps> = ({
 
       {/* Footer Actions */}
       <div className="fixed bottom-0 left-0 w-full p-6 bg-gradient-to-t from-background-dark via-background-dark to-transparent pt-12 pb-10 z-50 space-y-4">
+        {canPay === false ? (
+          <button
+            disabled={pidiendoCuenta || cuentaPedida}
+            onClick={async () => {
+              setPidiendoCuenta(true);
+              const ok = onRequestBill ? await onRequestBill() : false;
+              setPidiendoCuenta(false);
+              if (ok) setCuentaPedida(true); else alert('No se pudo avisar al mesero. Intenta de nuevo o llámalo.');
+            }}
+            className="w-full h-16 bg-primary text-black rounded-2xl font-black text-xl shadow-xl shadow-primary/20 active:scale-[0.98] transition-all flex items-center justify-center gap-3 disabled:opacity-60"
+          >
+            <span className="material-symbols-outlined font-black">{cuentaPedida ? 'check' : 'receipt_long'}</span>
+            <span>{cuentaPedida ? 'El mesero ya viene con la cuenta' : pidiendoCuenta ? 'Avisando al mesero…' : 'Pedir la cuenta al mesero'}</span>
+          </button>
+        ) : (
         <button 
           onClick={onNext} 
           className="w-full h-16 bg-primary text-black rounded-2xl font-black text-xl shadow-xl shadow-primary/20 active:scale-[0.98] transition-all flex items-center justify-center gap-3"
@@ -426,6 +446,7 @@ const OrderProgressView: React.FC<OrderProgressViewProps> = ({
           <span className="material-symbols-outlined font-black">payments</span>
           <span>Pagar Cuenta</span>
         </button>
+        )}
         <button 
           onClick={onBack} 
           className="w-full h-14 bg-white/5 text-white/60 border border-white/10 rounded-2xl font-bold flex items-center justify-center gap-2"

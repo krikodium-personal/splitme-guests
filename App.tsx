@@ -28,6 +28,7 @@ import { getSession, setSession, getOrderId, setOrderId, removeOrderId, clearSes
 import { getGroupKeyForCategoryId, type OrderGroupKey } from './lib/orderGroups';
 import { getVariantGroups } from './lib/variantDisplay';
 import { getBillDiscountReason, useOrderBillDiscount } from './lib/promotions';
+import { usePlanFeatures, pedirCuentaAlMesero } from './lib/planFeatures';
 
 const READY_SOUND_URL = 'https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3';
 
@@ -225,6 +226,8 @@ const App: React.FC = () => {
   const [editingCartItem, setEditingCartItem] = useState<OrderItem | null>(null);
   const [activeOrderId, setActiveOrderId] = useState<string | null>(null);
   const billDiscount = useOrderBillDiscount(activeOrderId, restaurant?.id);
+  // Límites del plan del restaurante (sin plan asignado: todo habilitado)
+  const planFeatures = usePlanFeatures(restaurant?.id);
   // 'served' = el comensal eligió pagar solo lo ya servido (persistido por orden en sessionStorage)
   const [paymentScope, setPaymentScope] = useState<PaymentScope>('all');
 
@@ -2406,6 +2409,17 @@ const App: React.FC = () => {
     }
   };
 
+  // Límites del plan: sin pagos en la mesa no se entra al flujo de pago; sin encuestas se salta la opinión.
+  useEffect(() => {
+    const p = location.pathname;
+    if (!planFeatures.payments && ['/split-bill', '/split-status', '/checkout', '/individual-share', '/mp-payment', '/transfer-payment', '/cash-payment', '/tip'].some(r => p.startsWith(r))) {
+      navigate('/order-summary', { replace: true });
+    } else if (!planFeatures.surveys && p.startsWith('/feedback')) {
+      finishFeedback();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname, planFeatures.payments, planFeatures.surveys]);
+
   /** Envía a cocina solo los items de un grupo de categorías. Cada grupo crea su propio batch. */
   const handleSendGroup = async (groupKey: OrderGroupKey) => {
     if (!restaurant || !currentTable || !activeOrderId || !supabase) return;
@@ -2975,6 +2989,8 @@ const App: React.FC = () => {
               navigateToView('MENU'); 
             }} 
             onSendGroup={handleSendGroup} 
+            canPay={planFeatures.payments}
+            onRequestBill={() => pedirCuentaAlMesero(currentWaiter?.id, activeOrderId, currentTable?.table_number)}
             onPay={(scope) => {
               setPaymentScope(scope);
               if (activeOrderId) sessionStorage.setItem(`splitme_pay_scope_${activeOrderId}`, scope);
@@ -3032,6 +3048,8 @@ const App: React.FC = () => {
             onNext={() => navigateToView('SPLIT_BILL')} 
             onBack={() => navigateToView('MENU')} 
             onRedirectToFeedback={() => navigate('/tip')} 
+            canPay={planFeatures.payments}
+            onRequestBill={() => pedirCuentaAlMesero(currentWaiter?.id, activeOrderId, currentTable?.table_number)}
             onRemoveItemFromBatch={handleRemoveItemFromBatch}
             tableNumber={currentTable?.table_number} 
             menuItems={menuItems}

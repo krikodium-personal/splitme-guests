@@ -47,6 +47,13 @@ Deno.serve(async (req) => {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
+    // Límite por plan: si el plan del restaurante no incluye pagos en la mesa, no se cobra desde la app de comensal.
+    const planOrder = orderId ? (await supabaseAdmin.from("orders").select("branch_id").eq("id", orderId).maybeSingle()).data : null;
+    const { data: planFeatures } = await supabaseAdmin.rpc("branch_plan_features", { p_branch: planOrder?.branch_id ?? restaurantId });
+    if (planFeatures?.payments === false) {
+      return new Response(JSON.stringify({ error: "plan_sin_pagos", message: "Este restaurante no tiene habilitado el pago desde la mesa. Pide la cuenta al mesero." }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
     const { data: config, error: configError } = await supabaseAdmin
       .from("payment_configs")
       .select("*")
