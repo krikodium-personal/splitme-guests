@@ -8,6 +8,7 @@ import { getInitials, getGuestColor } from './GuestInfoView';
 import WaiterRequestModal from './WaiterRequestModal';
 import WaiterTabButton, { WAITER_TAB_INTRO_MS } from '../components/WaiterTabButton';
 import { UpsellSheet, UpsellStrip } from '../components/UpsellSuggestions';
+import BottomSheet from '../components/BottomSheet';
 import MealAssistant, { PlatoAsistente } from '../components/MealAssistant';
 import { getUpsellSuggestions } from '../lib/upsell';
 import { getVariantGroups } from '../lib/variantDisplay';
@@ -2234,99 +2235,103 @@ const MenuView: React.FC<MenuViewProps> = ({
         </div>
       )}
 
-      {isManageGuestsOpen && (
-        <div className="fixed inset-0 z-[110] flex flex-col justify-end animate-fade-in">
-          <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={() => !pendingGuestSelection && setIsManageGuestsOpen(false)}></div>
-          <div className="bg-surface-dark w-full rounded-t-[40px] p-8 pb-12 border-t border-white/10 relative z-10 shadow-2xl animate-fade-in-up">
-            <div className="flex justify-center mb-6"><div className="w-12 h-1.5 bg-white/10 rounded-full"></div></div>
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-[20px] font-bold text-white tracking-tight">{pendingGuestSelection ? '¿Quién sos?' : 'Gestionar Comensales'}</h2>
-              {!pendingGuestSelection && <span className="text-[11px] font-medium text-primary bg-primary/10 px-3 py-1 rounded-full">{guests.length}/{tableCapacity}</span>}
-            </div>
-            {pendingGuestSelection && <p className="text-text-secondary text-sm mb-4">Tocá tu nombre para continuar.</p>}
-            {!pendingGuestSelection && activeOrderId && (
-              <div className="mb-6">
-                <p className="text-text-secondary text-sm mb-3">
-                  Podés invitar a otros a esta mesa compartiendo el código QR.
-                </p>
-                <button
-                  onClick={() => setShowQrModal(true)}
-                  className="w-full flex items-center justify-center gap-3 p-4 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 hover:border-primary/30 transition-all"
-                >
-                  <span className="material-symbols-outlined text-2xl text-primary">qr_code_2</span>
-                  <span className="font-bold text-white">Compartir enlace de mesa</span>
-                </button>
-              </div>
-            )}
-            <div className="grid grid-cols-2 gap-2 sm:gap-3 mb-6">
-              {guests.map(g => (
-                <div 
-                  key={g.id} 
-                  className={`flex items-center gap-2 p-3 rounded-xl border transition-all min-w-0 ${selectedGuestId === g.id ? 'bg-primary/10 border-primary/40 shadow-lg' : 'bg-white/5 border-white/5'} ${pendingGuestSelection ? 'cursor-pointer active:bg-white/10' : ''}`}
-                  onClick={pendingGuestSelection ? () => { onSelectGuest(g.id); onGuestIdentified?.(g.id); setIsManageGuestsOpen(false); } : undefined}
-                >
-                  <div 
-                    className={`size-8 rounded-full flex items-center justify-center font-black text-[10px] shrink-0 cursor-pointer ${getGuestColor(g.id)}`}
-                    onClick={(e) => { e.stopPropagation(); onSelectGuest(g.id); if (pendingGuestSelection && onGuestIdentified) { onGuestIdentified(g.id); setIsManageGuestsOpen(false); } }}
-                  >
-                    {getInitials(g.name || backupNames[g.id] || '?')}
-                  </div>
-                  <div className="flex-1 min-w-0 flex items-center gap-1.5">
-                    <input 
-                      ref={el => { inputRefs.current[g.id] = el; }}
-                      type="text" 
-                      value={g.name} 
-                      onChange={(e) => handleUpdateGuestName(g.id, e.target.value)}
-                      onFocus={(e) => e.target.select()}
-                      onBlur={() => handleBlurName(g.id, g.name)}
-                      onClick={(e) => { if (!pendingGuestSelection) e.stopPropagation(); }}
-                      readOnly={!!pendingGuestSelection}
-                      className={`flex-1 min-w-0 bg-white/5 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white focus:ring-2 focus:ring-primary focus:outline-none placeholder:opacity-30 transition-all ${pendingGuestSelection ? 'cursor-pointer' : 'cursor-text'}`}
-                      placeholder="Nombre..."
-                    />
-                    {!g.isHost && !pendingGuestSelection && (
-                      <button
-                        onClick={(e) => { e.stopPropagation(); handleShareGuestMenu(g.id); }}
-                        className="relative size-7 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-white/60 hover:text-primary hover:bg-primary/20 active:scale-95 shrink-0"
-                        title="Compartir"
-                      >
-                        <ShareCopyIcon state={linkState(g.id)} size={14} />
-                      </button>
-                    )}
-                  </div>
-                  {selectedGuestId === g.id && <span className="material-symbols-outlined text-primary text-lg shrink-0">check_circle</span>}
-                </div>
-              ))}
-            </div>
-            {!pendingGuestSelection && (guests.length < tableCapacity ? (
-              <div className="flex gap-3">
-                <input type="text" value={newGuestName} onChange={e => setNewGuestName(e.target.value)} placeholder="Nuevo invitado..." className="flex-1 bg-white/5 border border-white/10 rounded-2xl px-5 py-4 text-white font-bold outline-none focus:ring-2 focus:ring-primary transition-all" />
-                <button onClick={handleAddGuest} className="bg-primary text-black px-6 rounded-2xl font-semibold active:scale-95 transition-all">Añadir</button>
-              </div>
-            ) : (
-              <div className="p-4 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-center gap-3">
-                <span className="material-symbols-outlined text-amber-500">warning</span>
-                <p className="text-xs font-bold text-amber-500 uppercase">Se ha alcanzado la capacidad máxima de la mesa.</p>
-              </div>
-            ))}
-            {!pendingGuestSelection && (hasChanges ? (
-              <button 
-                onClick={handleSaveChanges} 
-                className="w-full h-[54px] bg-primary text-black rounded-[14px] mt-6 font-semibold text-[15px] active:scale-[0.98] transition-all"
-              >
-                Guardar cambios
-              </button>
-            ) : (
-              <button 
-                onClick={() => setIsManageGuestsOpen(false)} 
-                className="w-full h-14 bg-white/5 text-white/60 border border-white/10 rounded-2xl mt-6 font-bold"
-              >
-                Cerrar
-              </button>
-            ))}
+      <BottomSheet
+        open={isManageGuestsOpen}
+        onClose={() => setIsManageGuestsOpen(false)}
+        dismissible={!pendingGuestSelection}
+        label={pendingGuestSelection ? '¿Quién sos?' : 'Gestionar Comensales'}
+        className="fixed z-[110]"
+        overlayClassName="bg-black/80 backdrop-blur-sm"
+        panelClassName="bg-surface-dark w-full rounded-t-[40px] px-8 pb-12 border-t border-white/10 z-10 shadow-2xl"
+        header={
+          <div className="flex justify-between items-center pt-5 pb-6">
+            <h2 className="text-[20px] font-bold text-white tracking-tight">{pendingGuestSelection ? '¿Quién sos?' : 'Gestionar Comensales'}</h2>
+            {!pendingGuestSelection && <span className="text-[11px] font-medium text-primary bg-primary/10 px-3 py-1 rounded-full">{guests.length}/{tableCapacity}</span>}
           </div>
+        }
+      >
+        {pendingGuestSelection && <p className="text-text-secondary text-sm mb-4">Tocá tu nombre para continuar.</p>}
+        {!pendingGuestSelection && activeOrderId && (
+          <div className="mb-6">
+            <p className="text-text-secondary text-sm mb-3">
+              Podés invitar a otros a esta mesa compartiendo el código QR.
+            </p>
+            <button
+              onClick={() => setShowQrModal(true)}
+              className="w-full flex items-center justify-center gap-3 p-4 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 hover:border-primary/30 transition-all"
+            >
+              <span className="material-symbols-outlined text-2xl text-primary">qr_code_2</span>
+              <span className="font-bold text-white">Compartir enlace de mesa</span>
+            </button>
+          </div>
+        )}
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 mb-6">
+          {guests.map(g => (
+            <div 
+              key={g.id} 
+              className={`flex items-center gap-2 p-3 rounded-xl border transition-all min-w-0 ${selectedGuestId === g.id ? 'bg-primary/10 border-primary/40 shadow-lg' : 'bg-white/5 border-white/5'} ${pendingGuestSelection ? 'cursor-pointer active:bg-white/10' : ''}`}
+              onClick={pendingGuestSelection ? () => { onSelectGuest(g.id); onGuestIdentified?.(g.id); setIsManageGuestsOpen(false); } : undefined}
+            >
+              <div 
+                className={`size-8 rounded-full flex items-center justify-center font-black text-[10px] shrink-0 cursor-pointer ${getGuestColor(g.id)}`}
+                onClick={(e) => { e.stopPropagation(); onSelectGuest(g.id); if (pendingGuestSelection && onGuestIdentified) { onGuestIdentified(g.id); setIsManageGuestsOpen(false); } }}
+              >
+                {getInitials(g.name || backupNames[g.id] || '?')}
+              </div>
+              <div className="flex-1 min-w-0 flex items-center gap-1.5">
+                <input 
+                  ref={el => { inputRefs.current[g.id] = el; }}
+                  type="text" 
+                  value={g.name} 
+                  onChange={(e) => handleUpdateGuestName(g.id, e.target.value)}
+                  onFocus={(e) => e.target.select()}
+                  onBlur={() => handleBlurName(g.id, g.name)}
+                  onClick={(e) => { if (!pendingGuestSelection) e.stopPropagation(); }}
+                  readOnly={!!pendingGuestSelection}
+                  className={`flex-1 min-w-0 bg-white/5 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white focus:ring-2 focus:ring-primary focus:outline-none placeholder:opacity-30 transition-all ${pendingGuestSelection ? 'cursor-pointer' : 'cursor-text'}`}
+                  placeholder="Nombre..."
+                />
+                {!g.isHost && !pendingGuestSelection && (
+                  <button
+                    onClick={(e) => { e.stopPropagation(); handleShareGuestMenu(g.id); }}
+                    className="relative size-7 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-white/60 hover:text-primary hover:bg-primary/20 active:scale-95 shrink-0"
+                    title="Compartir"
+                  >
+                    <ShareCopyIcon state={linkState(g.id)} size={14} />
+                  </button>
+                )}
+              </div>
+              {selectedGuestId === g.id && <span className="material-symbols-outlined text-primary text-lg shrink-0">check_circle</span>}
+            </div>
+          ))}
         </div>
-      )}
+        {!pendingGuestSelection && (guests.length < tableCapacity ? (
+          <div className="flex gap-3">
+            <input type="text" value={newGuestName} onChange={e => setNewGuestName(e.target.value)} placeholder="Nuevo invitado..." className="flex-1 bg-white/5 border border-white/10 rounded-2xl px-5 py-4 text-white font-bold outline-none focus:ring-2 focus:ring-primary transition-all" />
+            <button onClick={handleAddGuest} className="bg-primary text-black px-6 rounded-2xl font-semibold active:scale-95 transition-all">Añadir</button>
+          </div>
+        ) : (
+          <div className="p-4 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-center gap-3">
+            <span className="material-symbols-outlined text-amber-500">warning</span>
+            <p className="text-xs font-bold text-amber-500 uppercase">Se ha alcanzado la capacidad máxima de la mesa.</p>
+          </div>
+        ))}
+        {!pendingGuestSelection && (hasChanges ? (
+          <button 
+            onClick={handleSaveChanges} 
+            className="w-full h-[54px] bg-primary text-black rounded-[14px] mt-6 font-semibold text-[15px] active:scale-[0.98] transition-all"
+          >
+            Guardar cambios
+          </button>
+        ) : (
+          <button 
+            onClick={() => setIsManageGuestsOpen(false)} 
+            className="w-full h-14 bg-white/5 text-white/60 border border-white/10 rounded-2xl mt-6 font-bold"
+          >
+            Cerrar
+          </button>
+        ))}
+      </BottomSheet>
 
       {/* Modal Producto no disponible - al hacer click en Aceptar se cierra y el producto queda marcado AGOTADO */}
       {showUnavailableModal && (
@@ -2371,21 +2376,20 @@ const MenuView: React.FC<MenuViewProps> = ({
         </div>
       )}
 
-      {upsell && !showDetail && (
-        <UpsellSheet
-          anchorName={upsell.anchor.name}
-          items={upsell.suggestions}
-          addingIds={addingItems}
-          getItemImageUrl={getItemImageUrl}
-          onAdd={handleUpsellAdd}
-          onOpen={(item) => { setUpsell(null); handleOpenPdp(item); }}
-          onDismiss={() => setUpsell(null)}
-          onNeverShow={() => {
-            try { localStorage.setItem(UPSELL_SHEET_OFF_KEY, '1'); } catch (e) { /* sin localStorage: solo se cierra */ }
-            setUpsell(null);
-          }}
-        />
-      )}
+      <UpsellSheet
+        open={!!upsell && !showDetail}
+        anchorName={upsell?.anchor.name ?? ''}
+        items={upsell?.suggestions ?? []}
+        addingIds={addingItems}
+        getItemImageUrl={getItemImageUrl}
+        onAdd={handleUpsellAdd}
+        onOpen={(item) => { setUpsell(null); handleOpenPdp(item); }}
+        onDismiss={() => setUpsell(null)}
+        onNeverShow={() => {
+          try { localStorage.setItem(UPSELL_SHEET_OFF_KEY, '1'); } catch (e) { /* sin localStorage: solo se cierra */ }
+          setUpsell(null);
+        }}
+      />
       <MealAssistant
         open={isAssistantOpen}
         onClose={() => setIsAssistantOpen(false)}

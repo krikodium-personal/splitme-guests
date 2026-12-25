@@ -1,6 +1,7 @@
 import React from 'react';
 import { MenuItem } from '../types';
 import { formatPrice } from '../lib/currency';
+import BottomSheet from './BottomSheet';
 
 type Props = {
   items: MenuItem[];
@@ -36,57 +37,58 @@ export const UpsellStrip: React.FC<Props> = ({ items, addingIds, getItemImageUrl
 };
 
 export const UpsellSheet: React.FC<Props & {
+  open: boolean;
   anchorName: string;
   onDismiss: () => void;
   /** Si viene, se muestra «No volver a mostrar» al final del sheet. */
   onNeverShow?: () => void;
-}> = ({ items, anchorName, addingIds, getItemImageUrl, onAdd, onOpen, onDismiss, onNeverShow }) => {
-  if (items.length === 0) return null;
-
+}> = ({ open, items, anchorName, addingIds, getItemImageUrl, onAdd, onOpen, onDismiss, onNeverShow }) => {
   return (
-    <div className="fixed inset-0 z-[90] flex flex-col justify-end max-w-md mx-auto">
+    <BottomSheet
+      open={open && items.length > 0}
+      onClose={onDismiss}
+      label="Sugerencias para sumar"
+      className="fixed z-[90] max-w-md mx-auto"
+      overlayClassName="bg-black/50"
+      panelClassName="bg-surface-dark border-t border-white/10 rounded-t-3xl px-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]"
+      header={
+        <div className="pt-4 pb-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-primary mb-1">Para esta mesa</p>
+          <h3 className="text-white font-bold text-[17px] leading-tight">
+            Quienes pidieron {anchorName} también sumaron
+          </h3>
+        </div>
+      }
+    >
+      <div className="space-y-2.5">
+        {items.map(item => (
+          <UpsellCard
+            key={item.id}
+            item={item}
+            adding={addingIds.has(item.id)}
+            imageUrl={getItemImageUrl(item.image_url)}
+            onAdd={onAdd}
+            onOpen={onOpen}
+          />
+        ))}
+      </div>
       <button
         type="button"
-        className="absolute inset-0 bg-black/50"
-        aria-label="Cerrar sugerencias"
         onClick={onDismiss}
-      />
-      <div className="relative bg-surface-dark border-t border-white/10 rounded-t-3xl px-5 pt-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
-        <div className="w-10 h-1 rounded-full bg-white/15 mx-auto mb-4" />
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-primary mb-1">Para esta mesa</p>
-        <h3 className="text-white font-bold text-[17px] leading-tight mb-4">
-          Quienes pidieron {anchorName} también sumaron
-        </h3>
-        <div className="space-y-2.5">
-          {items.map(item => (
-            <UpsellCard
-              key={item.id}
-              item={item}
-              adding={addingIds.has(item.id)}
-              imageUrl={getItemImageUrl(item.image_url)}
-              onAdd={onAdd}
-              onOpen={onOpen}
-            />
-          ))}
-        </div>
+        className="w-full mt-4 h-11 rounded-xl bg-white/5 border border-white/10 text-white/60 text-sm font-medium"
+      >
+        Ahora no
+      </button>
+      {onNeverShow && (
         <button
           type="button"
-          onClick={onDismiss}
-          className="w-full mt-4 h-11 rounded-xl bg-white/5 border border-white/10 text-white/60 text-sm font-medium"
+          onClick={onNeverShow}
+          className="w-full mt-1 h-10 text-white/40 text-xs font-medium underline-offset-2 hover:text-white/60"
         >
-          Ahora no
+          No volver a mostrar
         </button>
-        {onNeverShow && (
-          <button
-            type="button"
-            onClick={onNeverShow}
-            className="w-full mt-1 h-10 text-white/40 text-xs font-medium underline-offset-2 hover:text-white/60"
-          >
-            No volver a mostrar
-          </button>
-        )}
-      </div>
-    </div>
+      )}
+    </BottomSheet>
   );
 };
 

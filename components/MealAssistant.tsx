@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MenuItem } from '../types';
 import { supabase } from '../lib/supabase';
 import { formatPrice } from '../lib/currency';
+import BottomSheet from './BottomSheet';
 
 type Rol = 'entrada' | 'principal' | 'bebida' | 'postre';
 const ROL_LABEL: Record<Rol, string> = { entrada: 'Entrada', principal: 'Plato principal', bebida: 'Bebida', postre: 'Postre' };
@@ -149,6 +150,15 @@ const MealAssistant: React.FC<Props> = ({ open, onClose, restaurantName, branchI
     setMensajes(prev => prev.map(m => m.id !== msgId || !m.propuesta ? m : { ...m, propuesta: m.propuesta.map(p => p.rol === rol ? { rol, item, motivo: 'Elegido por ti.', quitar: [], agregar: [] } : p) }));
     setCambiando(null);
   };
+
+  // Datos del panel «Elige otra opción»; null cuando está cerrado
+  const cambio = (() => {
+    if (!cambiando) return null;
+    const msg = mensajes.find(m => m.id === cambiando.msgId);
+    const actual = msg?.propuesta?.find(p => p.rol === cambiando.rol);
+    if (!msg?.propuesta || !actual) return null;
+    return { msgId: msg.id, rol: cambiando.rol, opciones: alternativas(actual, msg.propuesta) };
+  })();
 
   const ultimaPropuestaId = [...mensajes].reverse().find(m => m.propuesta?.length)?.id;
 
@@ -300,46 +310,49 @@ const MealAssistant: React.FC<Props> = ({ open, onClose, restaurantName, branchI
           </button>
         </form>
       </div>
-      {cambiando && (() => {
-        const msg = mensajes.find(m => m.id === cambiando.msgId);
-        const actual = msg?.propuesta?.find(p => p.rol === cambiando.rol);
-        if (!msg?.propuesta || !actual) return null;
-        const opciones = alternativas(actual, msg.propuesta);
-        return (
-          <div className="absolute inset-0 z-10 flex flex-col justify-end bg-black/60" onClick={() => setCambiando(null)}>
-            <div className="bg-surface-dark rounded-t-3xl border-t border-white/10 max-h-[80%] flex flex-col" onClick={e => e.stopPropagation()} role="dialog" aria-label={`Elegir otra opción de ${ROL_LABEL[cambiando.rol].toLowerCase()}`}>
-              <div className="flex items-center justify-between px-4 pt-4 pb-2">
-                <p className="text-white font-bold text-[15px]">Elige otra opción · {ROL_LABEL[cambiando.rol]}</p>
-                <button type="button" onClick={() => setCambiando(null)} aria-label="Cerrar" className="size-8 rounded-full bg-white/5 flex items-center justify-center text-white"><span className="material-symbols-outlined text-[18px]">close</span></button>
-              </div>
-              <ul className="overflow-y-auto px-4 pb-3">
-                {opciones.length === 0 && <li className="text-white/50 text-[13px] py-4">No hay otras opciones de este tipo en la carta.</li>}
-                {opciones.map(i => (
-                  <li key={i.id} className="border-t border-white/5 first:border-t-0">
-                    <button type="button" onClick={() => reemplazar(msg.id, cambiando.rol, i)} className="w-full flex gap-3 py-3 text-left active:opacity-70">
-                      <span className="size-14 rounded-xl overflow-hidden bg-white/5 shrink-0">
-                        {getItemImageUrl(i.image_url) && <img src={getItemImageUrl(i.image_url)} alt="" className="w-full h-full object-cover" />}
-                      </span>
-                      <span className="flex-1 min-w-0">
-                        <span className="block text-white font-semibold text-[14px] leading-tight">{i.name}</span>
-                        {i.description && <span className="block text-white/50 text-[12px] leading-snug mt-0.5 line-clamp-2">{i.description}</span>}
-                        <span className="flex items-center gap-2 mt-1">
-                          <span className="text-white/90 text-[13px] font-bold">{formatPrice(i.price)}</span>
-                          {(i.dietary_tags || []).slice(0, 3).map(t => <span key={t} className="px-1.5 py-0.5 rounded-full bg-white/5 text-white/55 text-[10px] font-semibold">{t}</span>)}
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <div className="px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] border-t border-white/5">
-                <button type="button" onClick={() => { setCambiando(null); inputRef.current?.focus(); }} className="w-full h-11 rounded-2xl bg-white/5 border border-white/10 text-white/80 font-semibold text-[13px] active:scale-[0.98]">Pedirle otra idea al asistente</button>
-                <p className="text-[11px] text-white/35 mt-2 leading-snug">Las opciones de esta lista no consideran tus restricciones: si tienes alergias, confirma los ingredientes con tu mesero.</p>
-              </div>
-            </div>
+      <BottomSheet
+        open={!!cambio}
+        onClose={() => setCambiando(null)}
+        label={cambio ? `Elegir otra opción de ${ROL_LABEL[cambio.rol].toLowerCase()}` : ''}
+        className="absolute z-10"
+        overlayClassName="bg-black/60"
+        panelClassName="bg-surface-dark rounded-t-3xl border-t border-white/10 max-h-[80%] flex flex-col"
+        header={cambio && (
+          <div className="flex items-center justify-between px-4 pt-3 pb-2">
+            <p className="text-white font-bold text-[15px]">Elige otra opción · {ROL_LABEL[cambio.rol]}</p>
+            <button type="button" onClick={() => setCambiando(null)} aria-label="Cerrar" className="size-8 rounded-full bg-white/5 flex items-center justify-center text-white"><span className="material-symbols-outlined text-[18px]">close</span></button>
           </div>
-        );
-      })()}
+        )}
+      >
+        {cambio && (
+          <>
+            <ul className="overflow-y-auto px-4 pb-3">
+              {cambio.opciones.length === 0 && <li className="text-white/50 text-[13px] py-4">No hay otras opciones de este tipo en la carta.</li>}
+              {cambio.opciones.map(i => (
+                <li key={i.id} className="border-t border-white/5 first:border-t-0">
+                  <button type="button" onClick={() => reemplazar(cambio.msgId, cambio.rol, i)} className="w-full flex gap-3 py-3 text-left active:opacity-70">
+                    <span className="size-14 rounded-xl overflow-hidden bg-white/5 shrink-0">
+                      {getItemImageUrl(i.image_url) && <img src={getItemImageUrl(i.image_url)} alt="" className="w-full h-full object-cover" />}
+                    </span>
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-white font-semibold text-[14px] leading-tight">{i.name}</span>
+                      {i.description && <span className="block text-white/50 text-[12px] leading-snug mt-0.5 line-clamp-2">{i.description}</span>}
+                      <span className="flex items-center gap-2 mt-1">
+                        <span className="text-white/90 text-[13px] font-bold">{formatPrice(i.price)}</span>
+                        {(i.dietary_tags || []).slice(0, 3).map(t => <span key={t} className="px-1.5 py-0.5 rounded-full bg-white/5 text-white/55 text-[10px] font-semibold">{t}</span>)}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <div className="px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] border-t border-white/5">
+              <button type="button" onClick={() => { setCambiando(null); inputRef.current?.focus(); }} className="w-full h-11 rounded-2xl bg-white/5 border border-white/10 text-white/80 font-semibold text-[13px] active:scale-[0.98]">Pedirle otra idea al asistente</button>
+              <p className="text-[11px] text-white/35 mt-2 leading-snug">Las opciones de esta lista no consideran tus restricciones: si tienes alergias, confirma los ingredientes con tu mesero.</p>
+            </div>
+          </>
+        )}
+      </BottomSheet>
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import BottomSheet from '../components/BottomSheet';
 
 declare const Html5Qrcode: any;
 
@@ -185,48 +186,47 @@ const ScanView: React.FC<ScanViewProps> = ({ onNext, restaurantName }) => {
       </div>
 
       {/* Modal ingreso manual */}
-      {isManualModalOpen && (
-        <div className="fixed inset-0 z-[100] flex flex-col justify-end animate-fade-in">
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setIsManualModalOpen(false)} />
-          <div className="bg-surface-dark w-full rounded-t-[2.5rem] p-8 pb-12 border-t border-white/8 relative z-10 animate-fade-in-up shadow-[0_-20px_60px_rgba(0,0,0,0.6)]">
-            <div className="flex justify-center mb-6">
-              <div className="w-10 h-1 bg-white/15 rounded-full" />
-            </div>
-            <h2 className="text-[20px] font-bold text-white mb-7 tracking-tight">Acceso manual</h2>
-            <form onSubmit={handleManualConfirm} className="space-y-4">
-              <div>
-                <label className="text-[12px] font-semibold text-text-secondary block mb-2 ml-1">Código del local</label>
-                <input
-                  type="text"
-                  value={restaurantCode}
-                  onChange={e => setRestaurantCode(e.target.value.toUpperCase())}
-                  placeholder="Ej: SOR047"
-                  className="w-full bg-white/5 border border-border-dark rounded-2xl px-5 py-4 text-white text-lg font-semibold outline-none focus:ring-2 focus:ring-primary transition-all"
-                />
-              </div>
-              <div>
-                <label className="text-[12px] font-semibold text-text-secondary block mb-2 ml-1">Número de mesa</label>
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  value={tableNumber}
-                  onChange={e => setTableNumber(e.target.value.replace(/\D/g, ''))}
-                  placeholder="Ej: 4"
-                  className="w-full bg-white/5 border border-border-dark rounded-2xl px-5 py-4 text-white text-lg font-semibold outline-none focus:ring-2 focus:ring-primary transition-all"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={!restaurantCode || !tableNumber}
-                className="w-full h-[54px] bg-primary text-black rounded-[14px] font-semibold text-[15px] disabled:opacity-25 transition-all mt-2 active:scale-[0.98]"
-              >
-                Vincular mesa
-              </button>
-            </form>
+      <BottomSheet
+        open={isManualModalOpen}
+        onClose={() => setIsManualModalOpen(false)}
+        label="Acceso manual"
+        className="fixed z-[100]"
+        overlayClassName="bg-black/70 backdrop-blur-sm"
+        panelClassName="bg-surface-dark w-full rounded-t-[2.5rem] px-8 pb-12 border-t border-white/8 z-10 shadow-[0_-20px_60px_rgba(0,0,0,0.6)]"
+        header={<h2 className="text-[20px] font-bold text-white pt-5 pb-7 tracking-tight">Acceso manual</h2>}
+      >
+        <form onSubmit={handleManualConfirm} className="space-y-4">
+          <div>
+            <label className="text-[12px] font-semibold text-text-secondary block mb-2 ml-1">Código del local</label>
+            <input
+              type="text"
+              value={restaurantCode}
+              onChange={e => setRestaurantCode(e.target.value.toUpperCase())}
+              placeholder="Ej: SOR047"
+              className="w-full bg-white/5 border border-border-dark rounded-2xl px-5 py-4 text-white text-lg font-semibold outline-none focus:ring-2 focus:ring-primary transition-all"
+            />
           </div>
-        </div>
-      )}
+          <div>
+            <label className="text-[12px] font-semibold text-text-secondary block mb-2 ml-1">Número de mesa</label>
+            <input
+              type="tel"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              value={tableNumber}
+              onChange={e => setTableNumber(e.target.value.replace(/\D/g, ''))}
+              placeholder="Ej: 4"
+              className="w-full bg-white/5 border border-border-dark rounded-2xl px-5 py-4 text-white text-lg font-semibold outline-none focus:ring-2 focus:ring-primary transition-all"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={!restaurantCode || !tableNumber}
+            className="w-full h-[54px] bg-primary text-black rounded-[14px] font-semibold text-[15px] disabled:opacity-25 transition-all mt-2 active:scale-[0.98]"
+          >
+            Vincular mesa
+          </button>
+        </form>
+      </BottomSheet>
     </div>
   );
 };

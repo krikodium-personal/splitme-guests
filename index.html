@@ -135,6 +135,24 @@
       .t-success-check { animation: none !important; opacity: 1; }
       .t-success-check svg path { animation: none !important; stroke-dashoffset: 0; }
     }
+    /* Panel inferior (transitions.dev: drawer-sheet), usado por components/BottomSheet.tsx */
+    .t-sheet[data-state="closed"] { pointer-events: none; }
+    .t-sheet-overlay { opacity: 0; transition: opacity 250ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .t-sheet[data-state="open"] .t-sheet-overlay { opacity: 1; transition-duration: 400ms; }
+    .t-sheet-panel {
+      outline: none; visibility: hidden; translate: 0 calc(100% + 24px);
+      transition: translate 250ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 250ms;
+    }
+    .t-sheet[data-state="open"] .t-sheet-panel { visibility: visible; translate: 0 0; transition: translate 400ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s; }
+    .t-sheet-panel.is-dragging { transition: none !important; }
+    /* Tapa el hueco de abajo cuando se tira del panel hacia arriba */
+    .t-sheet-panel::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 50vh; background: inherit; }
+    .t-sheet-drag { flex: none; padding-top: 14px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+    .t-sheet-panel.is-dragging .t-sheet-drag { cursor: grabbing; }
+    @media (prefers-reduced-motion: reduce) {
+      .t-sheet-panel, .t-sheet[data-state="open"] .t-sheet-panel { transition: none; }
+    }
+
     /* Menos movimiento: sin entradas, rebotes ni pulsos. Los indicadores de carga (animate-spin) siguen girando. */
     @media (prefers-reduced-motion: reduce) {
       .animate-fade-in, .animate-fade-in-up, .animate-bounce, .animate-pulse, .animate-pulse-ring, .animate-scan { animation: none !important; }
