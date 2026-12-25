@@ -39,8 +39,8 @@
             "full": "9999px"
           },
           animation: {
-            'fade-in': 'fadeIn 0.2s ease-out forwards',
-            'fade-in-up': 'fadeInUp 0.5s ease-out forwards',
+            'fade-in': 'fadeIn 0.2s ease-out both',
+            'fade-in-up': 'fadeInUp 0.5s ease-out both',
             'pulse-ring': 'pulseRing 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
             'scan': 'scan 2.5s cubic-bezier(0.4, 0, 0.2, 1) infinite',
             'waiter-tab-in': 'waiterTabIn 5.2s 0.4s both',
@@ -97,6 +97,10 @@
       width: 100% !important;
       height: 100% !important;
       border-radius: 2.5rem !important;
+    }
+    /* Menos movimiento: sin entradas, rebotes ni pulsos. Los indicadores de carga (animate-spin) siguen girando. */
+    @media (prefers-reduced-motion: reduce) {
+      .animate-fade-in, .animate-fade-in-up, .animate-bounce, .animate-pulse, .animate-pulse-ring, .animate-scan { animation: none !important; }
     }
   </style>
 </head>
