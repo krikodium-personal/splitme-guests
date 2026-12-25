@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { supabase } from '../lib/supabase';
+import Modal from '../components/Modal';
 
 interface WaiterRequestModalProps {
  isOpen: boolean;
@@ -68,8 +69,6 @@ const WaiterRequestModal: React.FC<WaiterRequestModalProps> = ({
  const [customMessage, setCustomMessage] = useState('');
  const [isSubmitting, setIsSubmitting] = useState(false);
 
- if (!isOpen) return null;
-
  const handleRequestSelect = (requestText: string) => {
  if (requestText === 'Otro...') {
  setSelectedRequest('Otro...');
@@ -137,17 +136,15 @@ const WaiterRequestModal: React.FC<WaiterRequestModalProps> = ({
  : waiter?.nickname || waiter?.full_name || 'Mesero';
 
   return (
-    <div
+    <Modal
+      open={isOpen}
+      onClose={onClose}
+      labelledBy="waiter-request-modal-title"
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="waiter-request-modal-title"
-      onClick={onClose}
+      panelClassName="bg-surface-dark rounded-3xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto"
     >
-      <div
-        className="bg-surface-dark rounded-3xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto"
-        onClick={(e) => e.stopPropagation()}
-      >
+      {isOpen && (
+        <>
         {/* Header con botón cerrar */}
         <div className="sticky top-0 bg-surface-dark border-b border-border-dark p-4 flex items-center justify-between z-10">
           <h2 id="waiter-request-modal-title" className="text-xl font-bold text-white flex-1 text-center">Solicitar al Mesero</h2>
@@ -263,8 +260,9 @@ const WaiterRequestModal: React.FC<WaiterRequestModalProps> = ({
  </div>
  )}
  </div>
- </div>
- </div>
+        </>
+      )}
+    </Modal>
  );
 };
 

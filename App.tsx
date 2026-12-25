@@ -23,6 +23,7 @@ import TipView from './views/TipView';
 import PaymentSuccessView, { PaymentReceipt, RECEIPT_STORAGE_KEY } from './views/PaymentSuccessView';
 import MercadoPagoPaymentView from './views/MercadoPagoPaymentView';
 import JoinTableView from './views/JoinTableView';
+import Toast from './components/Toast';
 import BuildBadge from './BuildBadge';
 import { getSession, setSession, getOrderId, setOrderId, removeOrderId, clearSession, getActiveGuestId, setActiveGuestIdCookie, setTableAndRestaurant, getTableAndRestaurant, isGuestEntryPath } from './lib/sessionCookies';
 import { getGroupKeyForCategoryId, type OrderGroupKey } from './lib/orderGroups';
@@ -2873,34 +2874,26 @@ const App: React.FC = () => {
 
   return (
     <>
-      {removalNotice && (
-        <div className="fixed inset-x-0 top-6 z-[210] flex justify-center px-4 pointer-events-none">
-          <div className="pointer-events-auto w-full max-w-sm bg-white text-slate-900 p-4 rounded-2xl shadow-2xl flex items-start gap-3 border-2 border-red-500 animate-fade-in-up">
-            <span className="material-symbols-outlined text-red-600 mt-0.5">info</span>
-            <div className="flex-1">
-              <p className="text-[10px] font-black uppercase tracking-widest text-red-600">Aviso del local</p>
-              <p className="text-sm font-semibold leading-snug">{removalNotice.message}</p>
-            </div>
-            <button onClick={dismissRemovalNotice} className="opacity-50 hover:opacity-100" aria-label="Cerrar aviso">
-              <span className="material-symbols-outlined">close</span>
-            </button>
-          </div>
+      <Toast open={!!removalNotice} className="z-[210]" panelClassName="bg-white text-slate-900 items-start gap-3 border-2 border-red-500">
+        <span className="material-symbols-outlined text-red-600 mt-0.5">info</span>
+        <div className="flex-1">
+          <p className="text-[10px] font-black uppercase tracking-widest text-red-600">Aviso del local</p>
+          <p className="text-sm font-semibold leading-snug">{removalNotice?.message}</p>
         </div>
-      )}
-      {showReadyToast && (
-        <div className="fixed inset-x-0 top-6 z-[200] flex justify-center px-4 pointer-events-none">
-          <div className="pointer-events-auto w-full max-w-sm bg-primary text-background-dark p-4 rounded-2xl shadow-2xl flex items-center gap-4 border border-white/20 animate-fade-in-up">
-            <span className="material-symbols-outlined text-background-dark font-black animate-bounce">notifications_active</span>
-            <div className="flex-1">
-              <p className="text-[10px] font-black uppercase tracking-widest opacity-60">Aviso de Cocina</p>
-              <p className="text-xs font-black uppercase">¡Tu pedido está llegando a la mesa!</p>
-            </div>
-            <button onClick={() => setShowReadyToast(false)} className="opacity-40 hover:opacity-100">
-              <span className="material-symbols-outlined">close</span>
-            </button>
-          </div>
+        <button onClick={dismissRemovalNotice} className="opacity-50 hover:opacity-100" aria-label="Cerrar aviso">
+          <span className="material-symbols-outlined">close</span>
+        </button>
+      </Toast>
+      <Toast open={showReadyToast} className="z-[200]" panelClassName="bg-primary text-background-dark items-center gap-4 border border-white/20">
+        <span className="material-symbols-outlined text-background-dark font-black animate-bounce">notifications_active</span>
+        <div className="flex-1">
+          <p className="text-[10px] font-black uppercase tracking-widest opacity-60">Aviso de Cocina</p>
+          <p className="text-xs font-black uppercase">¡Tu pedido está llegando a la mesa!</p>
         </div>
-      )}
+        <button onClick={() => setShowReadyToast(false)} className="opacity-40 hover:opacity-100" aria-label="Cerrar aviso">
+          <span className="material-symbols-outlined">close</span>
+        </button>
+      </Toast>
     <div className="max-w-md mx-auto min-h-screen bg-background-dark shadow-2xl relative flex flex-col overflow-hidden">
 
       <Routes>

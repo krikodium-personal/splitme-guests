@@ -153,6 +153,22 @@
       .t-sheet-panel, .t-sheet[data-state="open"] .t-sheet-panel { transition: none; }
     }
 
+    /* Ventana centrada (Modal): crece apenas al entrar y sale más rápido */
+    .t-modal { opacity: 0; pointer-events: none; transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .t-modal[data-state="open"] { opacity: 1; pointer-events: auto; transition-duration: 250ms; }
+    .t-modal-panel { scale: 0.96; transition: scale 150ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .t-modal[data-state="open"] .t-modal-panel { scale: 1; transition-duration: 250ms; }
+
+    /* Avisos de arriba (Toast): bajan al entrar y se retiran hacia arriba */
+    .t-toast {
+      opacity: 0; translate: 0 -16px; scale: 0.97; filter: blur(2px); pointer-events: none;
+      transition: opacity 250ms cubic-bezier(0.22, 1, 0.36, 1), translate 250ms cubic-bezier(0.22, 1, 0.36, 1), scale 250ms cubic-bezier(0.22, 1, 0.36, 1), filter 250ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .t-toast[data-state="open"] { opacity: 1; translate: 0 0; scale: 1; filter: blur(0); pointer-events: auto; transition-duration: 350ms; }
+    @media (prefers-reduced-motion: reduce) {
+      .t-modal-panel, .t-toast { scale: 1; translate: 0 0; filter: none; }
+    }
+
     /* Isologo de IA: las estrellas titilan por turnos y descansan casi 3 s entre una vuelta y otra */
     .ai-sparkle { overflow: visible; }
     .ai-sparkle path { transform-box: fill-box; transform-origin: center; animation: ai-twinkle 4s ease-in-out infinite; }
