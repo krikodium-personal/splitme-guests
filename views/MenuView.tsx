@@ -2307,8 +2307,8 @@ const MenuView: React.FC<MenuViewProps> = ({
         </div>
         {!pendingGuestSelection && (guests.length < tableCapacity ? (
           <div className="flex gap-3">
-            <input type="text" value={newGuestName} onChange={e => setNewGuestName(e.target.value)} placeholder="Nuevo invitado..." className="flex-1 bg-white/5 border border-white/10 rounded-2xl px-5 py-4 text-white font-bold outline-none focus:ring-2 focus:ring-primary transition-all" />
-            <button onClick={handleAddGuest} className="bg-primary text-black px-6 rounded-2xl font-semibold active:scale-95 transition-all">Añadir</button>
+            <input type="text" value={newGuestName} onChange={e => setNewGuestName(e.target.value)} placeholder="Nuevo invitado..." className="flex-1 min-w-0 bg-white/5 border border-white/10 rounded-2xl px-5 py-4 text-white font-bold outline-none focus:ring-2 focus:ring-primary transition-all" />
+            <button onClick={handleAddGuest} className="shrink-0 bg-primary text-black px-6 rounded-2xl font-semibold active:scale-95 transition-all">Añadir</button>
           </div>
         ) : (
           <div className="p-4 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-center gap-3">
@@ -2430,44 +2430,47 @@ const MenuView: React.FC<MenuViewProps> = ({
       />
 
       {/* Modal confirmación agregar platos a otro comensal */}
-      {crossGuestPendingAction && (
-        <div className="fixed inset-0 z-[200] flex items-end justify-center animate-fade-in">
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setCrossGuestPendingAction(null)} />
-          <div className="relative z-10 w-full max-w-md mx-auto bg-surface-dark rounded-t-3xl p-6 pb-10 border-t border-white/10 shadow-2xl animate-fade-in-up">
-            <div className="w-10 h-1 bg-white/20 rounded-full mx-auto mb-6" />
-            <div className="flex items-center gap-3 mb-3">
-              <div className="size-10 rounded-2xl bg-primary/15 flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-primary text-[20px]">person_add</span>
-              </div>
-              <h3 className="text-white font-black text-lg leading-tight">
-                Estás pidiendo para {guests.find(g => g.id === selectedGuestId)?.name || 'otra persona'}
-              </h3>
+      <BottomSheet
+        open={!!crossGuestPendingAction}
+        onClose={() => setCrossGuestPendingAction(null)}
+        label="Confirmar pedido para otro comensal"
+        className="fixed z-[200]"
+        overlayClassName="bg-black/70 backdrop-blur-sm"
+        panelClassName="z-10 w-full max-w-md mx-auto bg-surface-dark rounded-t-3xl px-6 pb-10 border-t border-white/10 shadow-2xl"
+        header={
+          <div className="flex items-center gap-3 pt-5 pb-3">
+            <div className="size-10 rounded-2xl bg-primary/15 flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined text-primary text-[20px]">person_add</span>
             </div>
-            <p className="text-text-secondary text-sm mb-6 pl-[52px]">
-              Este plato se sumará a su pedido, no al tuyo. ¿Querés continuar?
-            </p>
-            <div className="flex gap-3">
-              <button
-                onClick={() => setCrossGuestPendingAction(null)}
-                className="flex-1 h-13 rounded-2xl bg-white/5 text-white font-bold text-sm border border-white/10"
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={() => {
-                  crossGuestConfirmedRef.current = true;
-                  const action = crossGuestPendingAction;
-                  setCrossGuestPendingAction(null);
-                  action?.();
-                }}
-                className="flex-1 h-13 rounded-2xl bg-primary text-black font-black text-sm"
-              >
-                Sí, agregar
-              </button>
-            </div>
+            <h3 className="text-white font-black text-lg leading-tight">
+              Estás pidiendo para {guests.find(g => g.id === selectedGuestId)?.name || 'otra persona'}
+            </h3>
           </div>
+        }
+      >
+        <p className="text-text-secondary text-sm mb-6 pl-[52px]">
+          Este plato se sumará a su pedido, no al tuyo. ¿Querés continuar?
+        </p>
+        <div className="flex gap-3">
+          <button
+            onClick={() => setCrossGuestPendingAction(null)}
+            className="flex-1 h-[52px] rounded-2xl bg-white/5 text-white font-bold text-sm border border-white/10"
+          >
+            Cancelar
+          </button>
+          <button
+            onClick={() => {
+              crossGuestConfirmedRef.current = true;
+              const action = crossGuestPendingAction;
+              setCrossGuestPendingAction(null);
+              action?.();
+            }}
+            className="flex-1 h-[52px] rounded-2xl bg-primary text-black font-black text-sm"
+          >
+            Sí, agregar
+          </button>
         </div>
-      )}
+      </BottomSheet>
     </div>
   );
 };
