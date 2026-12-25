@@ -1,4 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { CopyTextButton } from '../components/CopyFeedback';
+import SuccessCheck from '../components/SuccessCheck';
 import { useNavigate } from 'react-router-dom';
 import { formatPrice } from './MenuView';
 import { supabase } from '../lib/supabase';
@@ -212,26 +214,6 @@ const TransferPaymentView: React.FC<TransferPaymentViewProps> = ({ onBack, amoun
     };
   }, [guestId, orderId, resolvedChargeId]);
 
-  const copyToClipboard = (text: string) => {
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text)
-        .then(() => alert('¡Copiado al portapapeles!'))
-        .catch(err => {
-          console.error("Error al copiar:", err);
-          // Fallback
-          const textArea = document.createElement("textarea");
-          textArea.value = text;
-          textArea.style.position = "fixed";
-          textArea.style.left = "-9999px";
-          document.body.appendChild(textArea);
-          textArea.select();
-          document.execCommand('copy');
-          document.body.removeChild(textArea);
-          alert('¡Copiado al portapapeles!');
-        });
-    }
-  };
-
   const handleConfirmTransfer = async () => {
     if (!supabase || !guestId || !orderId || isTransferConfirmed) return;
 
@@ -300,9 +282,7 @@ const TransferPaymentView: React.FC<TransferPaymentViewProps> = ({ onBack, amoun
       <div className="flex flex-col items-center justify-center pt-8 pb-6 animate-fade-in-up">
         {isPaid ? (
           <>
-            <div className="size-20 rounded-full bg-primary/20 flex items-center justify-center mb-4 ring-2 ring-primary/30 animate-bounce">
-              <span className="material-symbols-outlined text-primary text-5xl filled" style={{ fontVariationSettings: "'wght' 600" }}>check_circle</span>
-            </div>
+            <SuccessCheck className="size-20 rounded-full bg-primary/20 text-primary mb-4 ring-2 ring-primary/30" iconSize={44} />
             <h2 className="text-2xl font-black tracking-tight text-center px-4 text-primary">¡Pago recibido exitosamente!</h2>
             <p className="text-text-secondary text-sm mt-2 text-center px-4">
               Tu transferencia ha sido confirmada
@@ -342,12 +322,7 @@ const TransferPaymentView: React.FC<TransferPaymentViewProps> = ({ onBack, amoun
               <div className="bg-surface-dark rounded-2xl p-5 border border-white/5 mb-3">
                 <div className="flex items-center justify-between mb-2">
                   <p className="text-text-secondary text-xs font-bold uppercase tracking-widest">Alias</p>
-                  <button
-                    onClick={() => copyToClipboard(bankData.alias)}
-                    className="text-primary text-xs font-black uppercase tracking-wider hover:opacity-80 transition-opacity"
-                  >
-                    Copiar
-                  </button>
+                  <CopyTextButton text={bankData.alias} label="alias" className="text-primary text-xs font-black uppercase tracking-wider hover:opacity-80 transition-opacity" />
                 </div>
                 <p className="text-xl font-black tracking-tight break-all">{bankData.alias}</p>
               </div>
@@ -356,12 +331,7 @@ const TransferPaymentView: React.FC<TransferPaymentViewProps> = ({ onBack, amoun
               <div className="bg-surface-dark rounded-2xl p-5 border border-white/5 mb-3">
                 <div className="flex items-center justify-between mb-2">
                   <p className="text-text-secondary text-xs font-bold uppercase tracking-widest">CBU</p>
-                  <button
-                    onClick={() => copyToClipboard(bankData.cbu)}
-                    className="text-primary text-xs font-black uppercase tracking-wider hover:opacity-80 transition-opacity"
-                  >
-                    Copiar
-                  </button>
+                  <CopyTextButton text={bankData.cbu} label="CBU" className="text-primary text-xs font-black uppercase tracking-wider hover:opacity-80 transition-opacity" />
                 </div>
                 <p className="text-xl font-black tracking-tight break-all">{bankData.cbu || 'No disponible'}</p>
               </div>
@@ -370,14 +340,7 @@ const TransferPaymentView: React.FC<TransferPaymentViewProps> = ({ onBack, amoun
               <div className="bg-surface-dark rounded-2xl p-5 border border-white/5 mb-3">
                 <div className="flex items-center justify-between mb-2">
                   <p className="text-text-secondary text-xs font-bold uppercase tracking-widest">Nro de Cuenta</p>
-                  {bankData.accountNumber && (
-                    <button
-                      onClick={() => copyToClipboard(bankData.accountNumber)}
-                      className="text-primary text-xs font-black uppercase tracking-wider hover:opacity-80 transition-opacity"
-                    >
-                      Copiar
-                    </button>
-                  )}
+                  <CopyTextButton text={bankData.accountNumber} label="número de cuenta" className="text-primary text-xs font-black uppercase tracking-wider hover:opacity-80 transition-opacity" />
                 </div>
                 <p className="text-xl font-black tracking-tight break-all">{bankData.accountNumber || 'No disponible'}</p>
               </div>

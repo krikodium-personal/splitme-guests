@@ -1,5 +1,6 @@
 
 import React, { useState } from 'react';
+import SuccessCheck from '../components/SuccessCheck';
 import { supabase } from '../lib/supabase';
 import { OrderItem, MenuItem } from '../types';
 import { formatPrice } from './MenuView';
@@ -178,9 +179,7 @@ const FeedbackView: React.FC<FeedbackViewProps> = ({ onNext, onSkip, cart: cartP
   if (isSuccess) {
     return (
       <div className="flex flex-col items-center justify-center flex-1 h-screen bg-background-dark text-white p-8 text-center animate-fade-in">
-        <div className="size-24 bg-primary rounded-full flex items-center justify-center mb-8 animate-bounce shadow-lg shadow-primary/20">
-          <span className="material-symbols-outlined text-white text-6xl font-black">check</span>
-        </div>
+        <SuccessCheck className="size-24 bg-primary text-white rounded-full mb-8 shadow-lg shadow-primary/20" iconSize={56} />
         <h2 className="text-3xl font-black mb-3 tracking-tight">¡Gracias por tu opinión!</h2>
         <p className="text-text-secondary text-lg leading-relaxed">
           Tu feedback ya está en nuestro sistema.<br/>

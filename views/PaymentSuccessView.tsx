@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import SuccessCheck from '../components/SuccessCheck';
 import { formatPrice } from './MenuView';
 
 /** Comprobante del pago recién hecho. Se guarda al aprobarse el pago (App.tsx) y se muestra en /payment-success. */
@@ -57,11 +58,13 @@ const PaymentSuccessView: React.FC<Props> = ({ receipt, onContinue, onKeepOrderi
     >
       <div className="max-w-md mx-auto min-h-full flex flex-col px-6 pt-14 pb-8">
         <div className="flex flex-col items-center text-center">
-          <div className="size-24 rounded-full bg-white/20 ring-4 ring-white/40 flex items-center justify-center shadow-2xl">
-            <span className="material-symbols-outlined text-white filled" style={{ fontSize: '64px', fontVariationSettings: "'wght' 600" }}>
-              {ok ? 'check_circle' : 'schedule'}
-            </span>
-          </div>
+          {ok ? (
+            <SuccessCheck className="size-24 rounded-full bg-white/20 ring-4 ring-white/40 shadow-2xl" iconSize={60} />
+          ) : (
+            <div className="size-24 rounded-full bg-white/20 ring-4 ring-white/40 flex items-center justify-center shadow-2xl">
+              <span className="material-symbols-outlined text-white filled" style={{ fontSize: '64px', fontVariationSettings: "'wght' 600" }}>schedule</span>
+            </div>
+          )}
           <h1 className="mt-6 text-3xl font-black tracking-tight">{ok ? '¡Pago exitoso!' : 'Pago aprobado'}</h1>
           <p className="mt-2 text-white/80 text-sm leading-snug">
             {ok

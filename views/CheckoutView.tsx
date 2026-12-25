@@ -1,5 +1,6 @@
 
 import React, { useMemo, useState, useEffect, useRef } from 'react';
+import { ShareCopyIcon, useCopyFeedback } from '../components/CopyFeedback';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { OrderItem, Guest, MenuItem } from '../types';
 import { getInitials, getGuestColor } from './GuestInfoView';
@@ -254,36 +255,7 @@ const CheckoutView: React.FC<CheckoutViewProps> = ({ onBack, onConfirm, onPayAll
     }
   }, []);
 
-  const copyToClipboard = (text: string) => {
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text)
-        .then(() => alert('Enlace de cobro copiado al portapapeles'))
-        .catch(err => {
-          console.error("Error al copiar:", err);
-          fallbackCopyTextToClipboard(text);
-        });
-    } else {
-      fallbackCopyTextToClipboard(text);
-    }
-  };
-
-  const fallbackCopyTextToClipboard = (text: string) => {
-    const textArea = document.createElement("textarea");
-    textArea.value = text;
-    textArea.style.position = "fixed"; 
-    textArea.style.left = "-9999px";
-    textArea.style.top = "0";
-    document.body.appendChild(textArea);
-    textArea.focus();
-    textArea.select();
-    try {
-      document.execCommand('copy');
-      alert('Enlace de cobro copiado al portapapeles');
-    } catch (err) {
-      console.error('Fallback: Error al copiar', err);
-    }
-    document.body.removeChild(textArea);
-  };
+  const { copy: copyLink, stateOf: linkState } = useCopyFeedback();
 
   const handleSharePayment = async (guestName: string, amount: number, guestId: string) => {
     // Crear URL con parámetros para identificar el comensal y la orden
@@ -303,11 +275,11 @@ const CheckoutView: React.FC<CheckoutViewProps> = ({ onBack, onConfirm, onPayAll
       } catch (err: any) {
         if (err.name !== 'AbortError') {
           console.error("Error al compartir:", err);
-          copyToClipboard(text);
+          copyLink(text, guestId);
         }
       }
     } else {
-      copyToClipboard(text);
+      copyLink(text, guestId);
     }
   };
 
@@ -436,9 +408,10 @@ const CheckoutView: React.FC<CheckoutViewProps> = ({ onBack, onConfirm, onPayAll
               {!isMe && !isPaid && (
                 <button 
                   onClick={() => handleSharePayment(diner.name, diner.amount, diner.id)}
-                  className="size-10 rounded-xl bg-white/5 flex items-center justify-center text-text-secondary active:scale-90 transition-all hover:bg-primary/20 hover:text-primary border border-white/5"
+                  aria-label="Compartir enlace de pago"
+                  className="relative size-10 rounded-xl bg-white/5 flex items-center justify-center text-text-secondary active:scale-90 transition-all hover:bg-primary/20 hover:text-primary border border-white/5"
                 >
-                  <span className="material-symbols-outlined text-[20px]">ios_share</span>
+                  <ShareCopyIcon state={linkState(diner.id)} size={20} />
                 </button>
               )}
             </div>

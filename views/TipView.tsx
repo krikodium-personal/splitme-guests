@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { CopyTextButton } from '../components/CopyFeedback';
 import { OrderItem, MenuItem } from '../types';
 import { formatPrice } from './MenuView';
 
@@ -29,27 +30,6 @@ const TipView: React.FC<TipViewProps> = ({ onNext, onSkip, cart, menuItems, gues
   }, [cart, menuItems, guestPaidAmount, currentGuestId]);
 
   const tipAmount = useMemo(() => (orderTotal * tipPercentage) / 100, [orderTotal, tipPercentage]);
-
-  const copyToClipboard = (text: string) => {
-    if (!text) return;
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text)
-        .then(() => alert('¡Copiado al portapapeles!'))
-        .catch(() => {});
-    } else {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.left = '-9999px';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        alert('¡Copiado al portapapeles!');
-      } catch (e) {}
-      document.body.removeChild(ta);
-    }
-  };
 
   // Con alias unificado, la propina va a la cuenta del restaurante y se reparte entre el equipo
   const isPooled = restaurant?.tip_mode === 'pooled' && !!restaurant?.tip_pool_alias;
@@ -147,12 +127,7 @@ const TipView: React.FC<TipViewProps> = ({ onNext, onSkip, cart, menuItems, gues
                   <div className="bg-background-dark/50 rounded-2xl p-4 border border-white/5">
                     <div className="flex justify-between items-center mb-2">
                       <p className="text-text-secondary text-[10px] font-black uppercase tracking-widest">Alias (transferencia)</p>
-                      <button
-                        onClick={() => copyToClipboard(waiterAlias)}
-                        className="text-primary text-[10px] font-black uppercase tracking-wider hover:opacity-80"
-                      >
-                        Copiar
-                      </button>
+                      <CopyTextButton text={waiterAlias} label="alias" className="text-primary text-[10px] font-black uppercase tracking-wider hover:opacity-80" />
                     </div>
                     <p className="text-lg font-black break-all">{waiterAlias}</p>
                     {isPooled && <p className="text-text-secondary text-xs mt-2">Las propinas se reparten entre todo el equipo.</p>}
@@ -162,12 +137,7 @@ const TipView: React.FC<TipViewProps> = ({ onNext, onSkip, cart, menuItems, gues
                   <div className="bg-background-dark/50 rounded-2xl p-4 border border-white/5">
                     <div className="flex justify-between items-center mb-2">
                       <p className="text-text-secondary text-[10px] font-black uppercase tracking-widest">CBU</p>
-                      <button
-                        onClick={() => copyToClipboard(waiterCbu)}
-                        className="text-primary text-[10px] font-black uppercase tracking-wider hover:opacity-80"
-                      >
-                        Copiar
-                      </button>
+                      <CopyTextButton text={waiterCbu} label="CBU" className="text-primary text-[10px] font-black uppercase tracking-wider hover:opacity-80" />
                     </div>
                     <p className="text-lg font-black break-all">{waiterCbu}</p>
                   </div>

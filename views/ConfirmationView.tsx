@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { ShareCopyIcon, useCopyFeedback } from '../components/CopyFeedback';
 import { Guest } from '../types';
 import { getInitials, getGuestColor } from './GuestInfoView';
 import { formatPrice } from './MenuView';
@@ -325,30 +326,7 @@ const ConfirmationView: React.FC<ConfirmationViewProps> = ({ onRestart, onBackTo
  }
  }, []);
 
- // Función para copiar al portapapeles
- const copyToClipboard = (text: string) => {
- if (navigator.clipboard && window.isSecureContext) {
- navigator.clipboard.writeText(text)
- .then(() => alert('Enlace de cobro copiado al portapapeles'))
- .catch(err => {
- console.error("Error al copiar:", err);
- });
- } else {
- const textArea = document.createElement("textarea");
- textArea.value = text;
- textArea.style.position = "fixed";
- textArea.style.left = "-9999px";
- document.body.appendChild(textArea);
- textArea.select();
- try {
- document.execCommand('copy');
- alert('Enlace de cobro copiado al portapapeles');
- } catch (err) {
- console.error('Error al copiar', err);
- }
- document.body.removeChild(textArea);
- }
- };
+ const { copy: copyLink, stateOf: linkState } = useCopyFeedback();
 
  // Función para compartir el link de pago
  const handleSharePayment = async (guestName: string, amount: number, guestId: string) => {
@@ -368,11 +346,11 @@ const ConfirmationView: React.FC<ConfirmationViewProps> = ({ onRestart, onBackTo
  } catch (err: any) {
  if (err.name !== 'AbortError') {
  console.error("Error al compartir:", err);
- copyToClipboard(text);
+ copyLink(text, guestId);
  }
  }
  } else {
- copyToClipboard(text);
+ copyLink(text, guestId);
  }
  };
 
@@ -445,10 +423,10 @@ const ConfirmationView: React.FC<ConfirmationViewProps> = ({ onRestart, onBackTo
  {!isMe && (
  <button 
  onClick={() => handleSharePayment(guest.name, amount, guest.id)}
- className="size-10 rounded-xl bg-white/5  flex items-center justify-center text-text-secondary text-text-secondary active:scale-90 transition-all hover:bg-primary/20 hover:text-primary border border-white/5 ml-2"
+ className="relative size-10 rounded-xl bg-white/5  flex items-center justify-center text-text-secondary text-text-secondary active:scale-90 transition-all hover:bg-primary/20 hover:text-primary border border-white/5 ml-2"
  title="Reenviar link de pago"
  >
- <span className="material-symbols-outlined text-[20px]">ios_share</span>
+ <ShareCopyIcon state={linkState(guest.id)} size={20} />
  </button>
  )}
  </>

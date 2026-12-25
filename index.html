@@ -98,6 +98,43 @@
       height: 100% !important;
       border-radius: 2.5rem !important;
     }
+    /* Copiar (transitions.dev: copy-to-clipboard): los dos estados ocupan el mismo lugar y se cruzan con desenfoque */
+    .t-copy-label { position: relative; display: inline-grid; justify-items: end; align-items: center; }
+    .t-copy-label > .t-copy-icon, .t-copy-label > .t-copy-check {
+      grid-area: 1 / 1;
+      transition: opacity 300ms cubic-bezier(0.22, 1, 0.36, 1), transform 300ms cubic-bezier(0.22, 1, 0.36, 1), filter 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .t-copy[data-state="idle"] > .t-copy-check, .t-copy:not([data-state="idle"]) > .t-copy-icon { opacity: 0; transform: scale(0.8); filter: blur(4px); }
+    .t-copy-tip {
+      position: absolute; right: calc(100% + 8px); top: 50%; translate: 0 -50%; z-index: 10;
+      padding: 7px 12px; border-radius: 999px; background: #fff; color: #17181c;
+      font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; pointer-events: none;
+      opacity: 0; transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .t-copy-tip[data-state="open"] { opacity: 1; }
+
+    /* Check de éxito (transitions.dev: success-check): entra una vez y dibuja el trazo */
+    .t-success-check { transform-origin: center; opacity: 0; will-change: transform, opacity, filter; }
+    .t-success-check svg { display: block; overflow: visible; }
+    .t-success-check svg path { stroke-dasharray: 38; stroke-dashoffset: 38; }
+    .t-success-check[data-state="in"] {
+      animation:
+        t-check-fade 500ms cubic-bezier(0.22, 1, 0.36, 1) forwards,
+        t-check-rotate 500ms cubic-bezier(0.22, 1, 0.36, 1) forwards,
+        t-check-blur 500ms cubic-bezier(0.22, 1, 0.36, 1) forwards,
+        t-check-bob 500ms cubic-bezier(0.34, 1.35, 0.64, 1) forwards;
+    }
+    .t-success-check[data-state="in"] svg path { animation: t-check-draw 500ms cubic-bezier(0.22, 1, 0.36, 1) 80ms forwards; }
+    @keyframes t-check-fade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes t-check-rotate { from { transform: rotate(80deg); } to { transform: rotate(0deg); } }
+    @keyframes t-check-blur { from { filter: blur(10px); } to { filter: blur(0); } }
+    @keyframes t-check-bob { from { translate: 0 40px; } to { translate: 0 0; } }
+    @keyframes t-check-draw { to { stroke-dashoffset: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .t-copy-label > .t-copy-icon, .t-copy-label > .t-copy-check { transition-property: opacity; transform: none !important; filter: none !important; }
+      .t-success-check { animation: none !important; opacity: 1; }
+      .t-success-check svg path { animation: none !important; stroke-dashoffset: 0; }
+    }
     /* Menos movimiento: sin entradas, rebotes ni pulsos. Los indicadores de carga (animate-spin) siguen girando. */
     @media (prefers-reduced-motion: reduce) {
       .animate-fade-in, .animate-fade-in-up, .animate-bounce, .animate-pulse, .animate-pulse-ring, .animate-scan { animation: none !important; }

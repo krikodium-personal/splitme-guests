@@ -1,5 +1,6 @@
 
 import { contentOwnerFilter, appliesHere } from '../lib/menuScope';
+import { ShareCopyIcon, useCopyFeedback } from '../components/CopyFeedback';
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Guest, MenuItem, MenuSectionHeader, OrderItem, VariantGroup, VariantOption } from '../types';
@@ -930,6 +931,8 @@ const MenuView: React.FC<MenuViewProps> = ({
     }
   };
 
+  const { copy: copyLink, stateOf: linkState } = useCopyFeedback();
+
   // Función para compartir el link para que otro comensal seleccione sus platos
   const handleShareGuestMenu = async (guestId: string) => {
     try {
@@ -952,46 +955,15 @@ const MenuView: React.FC<MenuViewProps> = ({
         } catch (err: any) {
           if (err.name !== 'AbortError') {
             console.error("Error al compartir:", err);
-            copyToClipboard(textWithUrl);
+            copyLink(textWithUrl, guestId);
           }
         }
       } else {
-        copyToClipboard(textWithUrl);
+        copyLink(textWithUrl, guestId);
       }
     } catch (error) {
       console.error('Error al compartir:', error);
     }
-  };
-
-  // Función para copiar al portapapeles
-  const copyToClipboard = (text: string) => {
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text)
-        .then(() => alert('Enlace copiado al portapapeles'))
-        .catch(err => {
-          console.error("Error al copiar:", err);
-          fallbackCopyTextToClipboard(text);
-        });
-    } else {
-      fallbackCopyTextToClipboard(text);
-    }
-  };
-
-  const fallbackCopyTextToClipboard = (text: string) => {
-    const textArea = document.createElement("textarea");
-    textArea.value = text;
-    textArea.style.position = "fixed";
-    textArea.style.left = "-9999px";
-    document.body.appendChild(textArea);
-    textArea.focus();
-    textArea.select();
-    try {
-      document.execCommand('copy');
-      alert('Enlace copiado al portapapeles');
-    } catch (err) {
-      console.error('Fallback: Error al copiar', err);
-    }
-    document.body.removeChild(textArea);
   };
 
   const handleAddGuest = () => {
@@ -2315,10 +2287,10 @@ const MenuView: React.FC<MenuViewProps> = ({
                     {!g.isHost && !pendingGuestSelection && (
                       <button
                         onClick={(e) => { e.stopPropagation(); handleShareGuestMenu(g.id); }}
-                        className="size-7 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-white/60 hover:text-primary hover:bg-primary/20 active:scale-95 shrink-0"
+                        className="relative size-7 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-white/60 hover:text-primary hover:bg-primary/20 active:scale-95 shrink-0"
                         title="Compartir"
                       >
-                        <span className="material-symbols-outlined text-[14px]">ios_share</span>
+                        <ShareCopyIcon state={linkState(g.id)} size={14} />
                       </button>
                     )}
                   </div>
