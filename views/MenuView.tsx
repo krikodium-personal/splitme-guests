@@ -1388,7 +1388,7 @@ const MenuView: React.FC<MenuViewProps> = ({
             }}
             className={`flex items-center px-3 py-1.5 rounded-full whitespace-nowrap text-xs font-semibold transition-colors shrink-0 ${
               selectedSubcategory === null
-                ? 'bg-primary/50 text-gray-800 border border-primary/30'
+                ? 'bg-primary/50 text-white border border-primary/30'
                 : 'bg-surface-dark-alt text-text-secondary border border-border-dark'
             }`}
           >
@@ -1416,7 +1416,7 @@ const MenuView: React.FC<MenuViewProps> = ({
                 }}
                 className={`flex items-center px-3 py-1.5 rounded-full whitespace-nowrap text-xs font-semibold transition-colors shrink-0 ${
                   isSelected
-                    ? 'bg-primary/50 text-gray-800 border border-primary/30'
+                    ? 'bg-primary/50 text-white border border-primary/30'
                     : 'bg-surface-dark-alt text-text-secondary border border-border-dark'
                 }`}
               >
