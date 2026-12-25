@@ -9,6 +9,7 @@ import WaiterRequestModal from './WaiterRequestModal';
 import WaiterTabButton, { WAITER_TAB_INTRO_MS } from '../components/WaiterTabButton';
 import { UpsellSheet, UpsellStrip } from '../components/UpsellSuggestions';
 import BottomSheet from '../components/BottomSheet';
+import AiSparkle from '../components/AiSparkle';
 import MealAssistant, { PlatoAsistente } from '../components/MealAssistant';
 import { getUpsellSuggestions } from '../lib/upsell';
 import { getVariantGroups } from '../lib/variantDisplay';
@@ -1295,7 +1296,7 @@ const MenuView: React.FC<MenuViewProps> = ({
             aria-label="Abrir el asistente de comidas"
             className="h-9 pl-2.5 pr-3.5 rounded-full bg-primary/15 border border-primary/30 text-primary flex items-center gap-1.5 text-[12px] font-bold active:scale-95 transition-all"
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">auto_awesome</span>
+            <AiSparkle size={18} />
             Asistente
           </button>
         </div>

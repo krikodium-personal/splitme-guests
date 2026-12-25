@@ -153,6 +153,18 @@
       .t-sheet-panel, .t-sheet[data-state="open"] .t-sheet-panel { transition: none; }
     }
 
+    /* Isologo de IA: las estrellas titilan por turnos y descansan casi 3 s entre una vuelta y otra */
+    .ai-sparkle { overflow: visible; }
+    .ai-sparkle path { transform-box: fill-box; transform-origin: center; animation: ai-twinkle 4s ease-in-out infinite; }
+    .ai-sparkle path:nth-child(2) { animation-delay: 0.25s; }
+    .ai-sparkle path:nth-child(3) { animation-delay: 0.5s; }
+    @keyframes ai-twinkle {
+      0%, 24%, 100% { transform: scale(1); opacity: 1; }
+      10% { transform: scale(0.6) rotate(-20deg); opacity: 0.45; }
+      18% { transform: scale(1.12) rotate(4deg); opacity: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) { .ai-sparkle path { animation: none; } }
+
     /* Menos movimiento: sin entradas, rebotes ni pulsos. Los indicadores de carga (animate-spin) siguen girando. */
     @media (prefers-reduced-motion: reduce) {
       .animate-fade-in, .animate-fade-in-up, .animate-bounce, .animate-pulse, .animate-pulse-ring, .animate-scan { animation: none !important; }
