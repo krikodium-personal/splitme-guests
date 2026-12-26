@@ -166,6 +166,39 @@ export const getDiscountedListUnitPrice = (item: Pick<OrderItem, 'promotionId' |
   return item.listUnitPrice > item.unitPrice + 0.004 ? item.listUnitPrice : null;
 };
 
+export interface PromoUnit {
+  price: number;
+  /** Precio de lista si la unidad tiene descuento; null si no. */
+  listPrice: number | null;
+  free: boolean;
+}
+
+/**
+ * Precio de cada unidad de una línea. La DB guarda el promedio (2x1 de $100 = 2 × $50): si las unidades gratis caen
+ * completas dentro de la línea se muestran como tales; si la promo se completó con lo de otro comensal, queda el promedio.
+ * La suma siempre es unitPrice × quantity.
+ */
+export const getPromoUnits = (
+  item: Pick<OrderItem, 'promotionId' | 'listUnitPrice' | 'unitPrice' | 'quantity'>,
+  unitPrice: number,
+  promo?: Promotion
+): PromoUnit[] => {
+  const list = getDiscountedListUnitPrice(item);
+  const q = item.quantity;
+  if (list != null && promo?.type === 'nxm') {
+    const total = round2(unitPrice * q);
+    const paid = Math.round(total / list);
+    // El promedio viene redondeado a centavos: se tolera ese desvío y se carga a la primera unidad
+    const diff = round2(total - paid * list);
+    if (paid >= 1 && paid < q && Math.abs(diff) <= 0.005 * q + 0.001) {
+      return Array.from({ length: q }, (_, i) => (i < paid
+        ? { price: i === 0 ? round2(list + diff) : list, listPrice: null, free: false }
+        : { price: 0, listPrice: list, free: true }));
+    }
+  }
+  return Array.from({ length: q }, () => ({ price: unitPrice, listPrice: list, free: false }));
+};
+
 export interface GroupPromoNudge {
   missing: number;
   totalUnits: number;

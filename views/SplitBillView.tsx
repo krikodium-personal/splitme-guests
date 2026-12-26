@@ -4,7 +4,8 @@ import { Guest, OrderBatch, OrderItem, MenuItem } from '../types';
 import { getInitials, getGuestColor } from './GuestInfoView';
 import { formatPrice } from './MenuView';
 import Collapse from '../components/Collapse';
-import { formatBillPercent } from '../lib/promotions';
+import { formatBillPercent, getDiscountedListUnitPrice, getPromoUnits, promoBadgeLabel, usePromotionsByIds, type Promotion } from '../lib/promotions';
+import { PromoBadge } from '../components/PromoBadge';
 
 interface SplitBillViewProps {
   guests: Guest[];
@@ -30,6 +31,11 @@ interface BillItemAssignment {
   itemId: string;
   name: string;
   unitPrice: number;
+  /** Precio de lista cuando la promo descuenta esta unidad. */
+  listPrice: number | null;
+  /** Unidad gratis por la promo (ej.: la segunda de un 2x1). */
+  free: boolean;
+  promotionId: string | null;
   image_url: string;
   assignedGuestIds: string[];
 }
@@ -59,23 +65,27 @@ const formatPaymentReference = (paymentId?: string | null) => {
 const buildAssignments = (
   items: OrderItem[],
   menuItems: MenuItem[],
+  promotions: Map<string, Promotion>,
   resolveOwner: (guestId: string) => string = (guestId) => guestId
 ): BillItemAssignment[] => {
   const units: BillItemAssignment[] = [];
   items.forEach(item => {
     const menuItem = menuItems.find(m => m.id === item.itemId);
     const unitPrice = item.unitPrice ?? (menuItem?.price || 0);
-    for (let i = 0; i < item.quantity; i++) {
+    getPromoUnits(item, unitPrice, item.promotionId ? promotions.get(item.promotionId) : undefined).forEach((unit, i) => {
       units.push({
         id: `${item.id}-${i}`,
         cartItemId: item.id,
         itemId: item.itemId,
         name: menuItem?.name || 'Producto',
         image_url: menuItem?.image_url || '',
-        unitPrice,
-        assignedGuestIds: i === 0 ? [resolveOwner(item.guestId)] : []
+        unitPrice: unit.price,
+        listPrice: unit.listPrice,
+        free: unit.free,
+        promotionId: item.promotionId ?? null,
+        assignedGuestIds: i === 0 || unit.free ? [resolveOwner(item.guestId)] : []
       });
-    }
+    });
   });
   return units;
 };
@@ -234,11 +244,12 @@ const SplitBillView: React.FC<SplitBillViewProps> = ({ guests, cart, batches, on
   const payableSplitTotal = payable(splitTotal);
   const payableGrandTotal = payable(grandTotal);
 
-  const [assignments, setAssignments] = useState<BillItemAssignment[]>(() => buildAssignments(splitCart, menuItems));
+  const promotions = usePromotionsByIds(cart.map(i => i.promotionId).filter((id): id is string => !!id));
+  const [assignments, setAssignments] = useState<BillItemAssignment[]>(() => buildAssignments(splitCart, menuItems, promotions));
 
   useEffect(() => {
-    setAssignments(buildAssignments(splitCart, menuItems, (guestId) => reassignedToRef.current[guestId] ?? guestId));
-  }, [splitCart, menuItems]);
+    setAssignments(buildAssignments(splitCart, menuItems, promotions, (guestId) => reassignedToRef.current[guestId] ?? guestId));
+  }, [splitCart, menuItems, promotions]);
 
   const canEditSplit = !hasPaidGuests || hasPostPaymentBalance;
 
@@ -298,7 +309,9 @@ const SplitBillView: React.FC<SplitBillViewProps> = ({ guests, cart, batches, on
           return {
             name: menuItem?.name || 'Producto',
             quantity: item.quantity,
-            price: unitPrice
+            price: unitPrice,
+            listPrice: getDiscountedListUnitPrice(item),
+            promotionId: item.promotionId ?? null
           };
         });
 
@@ -469,7 +482,7 @@ const SplitBillView: React.FC<SplitBillViewProps> = ({ guests, cart, batches, on
   const handleResetRemovedGuests = () => {
     setRemovedGuestIds([]);
     setReassignedTo({});
-    setAssignments(buildAssignments(splitCart, menuItems));
+    setAssignments(buildAssignments(splitCart, menuItems, promotions));
     setSelectedForEqual(guests.map(g => g.id));
     setCustomAmounts(Object.fromEntries(guests.map(g => [g.id, '0'])));
   };
@@ -703,7 +716,11 @@ const SplitBillView: React.FC<SplitBillViewProps> = ({ guests, cart, batches, on
                       <div className="size-12 rounded-xl bg-center bg-cover border border-white/5 shrink-0" style={{ backgroundImage: `url('${unit.image_url}')` }}></div>
                       <div className="flex flex-col min-w-0">
                         <span className="text-xs font-bold text-white truncate">{unit.name}</span>
-                        <span className="text-[10px] text-primary font-black tracking-widest">${formatPrice(unit.unitPrice)}</span>
+                        <div className="flex items-center flex-wrap gap-x-1.5 gap-y-1">
+                          <span className="text-[10px] text-primary font-black tracking-widest">{unit.free ? 'Gratis' : `$${formatPrice(unit.unitPrice)}`}</span>
+                          {unit.listPrice != null && <span className="text-[10px] text-white/50 line-through price-amount">${formatPrice(unit.listPrice)}</span>}
+                          {unit.listPrice != null && unit.promotionId && promotions.has(unit.promotionId) && <PromoBadge promotion={promotions.get(unit.promotionId)!} />}
+                        </div>
                       </div>
                     </div>
                     <div className="flex gap-1.5 py-1 shrink-0">
@@ -758,7 +775,15 @@ const SplitBillView: React.FC<SplitBillViewProps> = ({ guests, cart, batches, on
                             <span className="text-primary font-black">x{item.quantity}</span>
                             <span className="text-white font-medium truncate max-w-[150px]">{item.name}</span>
                           </div>
-                          <span className="text-text-secondary font-bold price-amount">${formatPrice(item.price * item.quantity)}</span>
+                          <span className="text-text-secondary font-bold price-amount">
+                            {item.listPrice != null && (
+                              <span className="mr-1.5 font-medium">
+                                {promotions.has(item.promotionId) && <span className="text-rose-400 font-black">{promoBadgeLabel(promotions.get(item.promotionId)!)} </span>}
+                                <span className="line-through opacity-60">${formatPrice(item.listPrice * item.quantity)}</span>
+                              </span>
+                            )}
+                            ${formatPrice(item.price * item.quantity)}
+                          </span>
                         </div>
                       ))
                     ) : (

@@ -8,6 +8,7 @@ import WaiterTabButton from '../components/WaiterTabButton';
 import { getGroupKeyForCategoryId, ORDER_GROUP_LABELS, type OrderGroupKey } from '../lib/orderGroups';
 import { getReplaceVariantInfo, getAddVariantLabels } from '../lib/variantDisplay';
 import { formatBillPercent, getBillTierNudge, getDiscountedListUnitPrice, getGroupPromoNudge, promoBadgeLabel, usePromotionsByIds, type GroupPromoNudge, type OrderBillDiscount, type Promotion } from '../lib/promotions';
+import { PromoBadge } from '../components/PromoBadge';
 
 // Función helper para calcular tiempo transcurrido desde created_at
 const getTimeAgo = (createdAt: string | undefined): string => {
@@ -474,7 +475,10 @@ const OrderSummaryView: React.FC<OrderSummaryViewProps> = ({
                               {replaceInfo && (
                                 <p className="text-[10px] uppercase"><span className="text-white/50">{replaceInfo.groupName}: </span><span className="font-bold text-white">{replaceInfo.optionNames.join(', ')}</span></p>
                               )}
-                              <p className="text-white/30 text-[10px] font-black uppercase tracking-widest">Cantidad: {item.quantity}</p>
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <p className="text-white/30 text-[10px] font-black uppercase tracking-widest whitespace-nowrap">Cantidad: {item.quantity}</p>
+                                {listUnitPrice != null && item.promotionId && cartPromotions.has(item.promotionId) && <PromoBadge promotion={cartPromotions.get(item.promotionId)!} />}
+                              </div>
                             </div>
                             <div className="flex flex-col items-end shrink-0 leading-tight">
                               <span className="text-[15px] font-semibold text-white/80 price-amount">${formatPrice((item.unitPrice ?? dish?.price ?? 0) * item.quantity)}</span>
@@ -593,6 +597,7 @@ const OrderSummaryView: React.FC<OrderSummaryViewProps> = ({
                               </div>
                               <div className="flex-1 min-w-0">
                                 <p className="text-sm font-bold mb-1">{dish?.name}</p>
+                                {listUnitPrice != null && item.promotionId && cartPromotions.has(item.promotionId) && <PromoBadge promotion={cartPromotions.get(item.promotionId)!} className="mb-1" />}
                                 {replaceInfo && (
                                   <p className="text-[10px] uppercase mb-1"><span className="text-white/60">{replaceInfo.groupName}: </span><span className="font-bold text-white">{replaceInfo.optionNames.join(', ')}</span></p>
                                 )}
