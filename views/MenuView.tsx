@@ -9,6 +9,8 @@ import WaiterRequestModal from './WaiterRequestModal';
 import WaiterTabButton, { WAITER_TAB_INTRO_MS } from '../components/WaiterTabButton';
 import { UpsellSheet, UpsellStrip } from '../components/UpsellSuggestions';
 import BottomSheet from '../components/BottomSheet';
+import Collapse from '../components/Collapse';
+import { usePresence } from '../lib/usePresence';
 import AiSparkle from '../components/AiSparkle';
 import MealAssistant, { PlatoAsistente } from '../components/MealAssistant';
 import { getUpsellSuggestions } from '../lib/upsell';
@@ -184,6 +186,7 @@ const CustomSelect: React.FC<CustomSelectProps> = ({ value, options, placeholder
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const selected = options.find(o => o.id === value);
+  const menu = usePresence<HTMLDivElement>(open, 200);
 
   useEffect(() => {
     if (!open) return;
@@ -199,6 +202,7 @@ const CustomSelect: React.FC<CustomSelectProps> = ({ value, options, placeholder
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
+        aria-expanded={open}
         className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-left font-bold focus:outline-none focus:ring-2 transition-all ${
           hasError
             ? 'border-2 border-red-500 focus:ring-red-500 bg-white/5'
@@ -206,11 +210,11 @@ const CustomSelect: React.FC<CustomSelectProps> = ({ value, options, placeholder
         } ${selected ? 'text-white' : 'text-white/40'}`}
       >
         <span className="truncate text-sm">{selected ? selected.label : (placeholder || 'Seleccione una opción')}</span>
-        <span className={`material-symbols-outlined text-base text-white/50 ml-2 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}>expand_more</span>
+        <span className={`material-symbols-outlined text-base text-white/50 ml-2 shrink-0 transition-transform duration-[250ms] motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}>expand_more</span>
       </button>
 
-      {open && (
-        <div className="absolute left-0 right-0 bottom-full mb-2 z-[200] bg-[#1A1816] border border-white/10 rounded-2xl shadow-2xl shadow-black/60 overflow-hidden animate-fade-in">
+      {menu.mounted && (
+        <div ref={menu.ref} data-state={menu.state} className="t-dropdown absolute left-0 right-0 bottom-full mb-2 z-[200] bg-[#1A1816] border border-white/10 rounded-2xl shadow-2xl shadow-black/60 overflow-hidden">
           {placeholder && (
             <button
               type="button"
@@ -2151,14 +2155,13 @@ const MenuView: React.FC<MenuViewProps> = ({
                         type="button"
                         onClick={() => setNutritionOpen(o => !o)}
                         aria-expanded={nutritionOpen}
-                        className={`w-full flex items-center gap-2 text-left ${nutritionOpen ? 'mb-5' : ''}`}
+                        className="w-full flex items-center gap-2 text-left"
                       >
                         <span className="material-symbols-outlined text-primary text-xl">nutrition</span>
                         <h3 className="text-[13px] font-semibold text-white/70 flex-1">Información Nutricional</h3>
-                        <span className={`material-symbols-outlined text-white/50 text-xl transition-transform ${nutritionOpen ? 'rotate-180' : ''}`}>expand_more</span>
+                        <span className={`material-symbols-outlined text-white/50 text-xl transition-transform duration-[250ms] motion-reduce:transition-none ${nutritionOpen ? 'rotate-180' : ''}`}>expand_more</span>
                       </button>
-                      {nutritionOpen && (
-                      <div className="grid grid-cols-2 gap-y-8 gap-x-4">
+                      <Collapse open={nutritionOpen} className="grid grid-cols-2 gap-y-8 gap-x-4 pt-5">
                         <NutritionalItem label="Calorías" value={showDetail.calories} unit="kcal" isPrimary />
                         <NutritionalItem label="Proteínas" value={showDetail.protein_g} unit="g" />
                         <NutritionalItem label="Grasas Totales" value={showDetail.total_fat_g} unit="g" />
@@ -2167,8 +2170,7 @@ const MenuView: React.FC<MenuViewProps> = ({
                         <NutritionalItem label="Azúcares" value={showDetail.sugars_g} unit="g" />
                         <NutritionalItem label="Fibra" value={showDetail.fiber_g} unit="g" />
                         <NutritionalItem label="Sodio" value={showDetail.sodium_mg} unit="mg" />
-                      </div>
-                      )}
+                      </Collapse>
                     </div>
                   )}
                 </div>

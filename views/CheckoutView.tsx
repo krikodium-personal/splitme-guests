@@ -5,6 +5,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { OrderItem, Guest, MenuItem } from '../types';
 import { getInitials, getGuestColor } from './GuestInfoView';
 import { formatPrice } from './MenuView';
+import Collapse from '../components/Collapse';
 import { supabase } from '../lib/supabase';
 
 interface CheckoutViewProps {
@@ -319,7 +320,7 @@ const CheckoutView: React.FC<CheckoutViewProps> = ({ onBack, onConfirm, onPayAll
       <div className="px-4 py-2">
         <div 
           onClick={() => setShowQr(!showQr)}
-          className={`w-full rounded-2xl bg-gradient-to-br from-surface-dark to-surface-dark/80 border border-border-dark p-4 flex flex-col transition-all duration-300 shadow-md cursor-pointer ${showQr ? 'gap-6' : 'gap-0'}`}
+          className="w-full rounded-2xl bg-gradient-to-br from-surface-dark to-surface-dark/80 border border-border-dark p-4 flex flex-col shadow-md cursor-pointer"
         >
           <div className="flex items-center justify-between w-full">
             <div className="flex items-center gap-4">
@@ -331,11 +332,10 @@ const CheckoutView: React.FC<CheckoutViewProps> = ({ onBack, onConfirm, onPayAll
                 <span className="text-text-secondary text-xs">Muestra esto para que otros paguen</span>
               </div>
             </div>
-            <span className={`material-symbols-outlined text-primary transition-transform duration-300 ${showQr ? 'rotate-180' : ''}`}>expand_more</span>
+            <span className={`material-symbols-outlined text-primary transition-transform duration-[250ms] motion-reduce:transition-none ${showQr ? 'rotate-180' : ''}`}>expand_more</span>
           </div>
 
-          {showQr && (
-            <div className="flex flex-col items-center animate-fade-in pb-2">
+          <Collapse open={showQr} className="flex flex-col items-center pt-6 pb-2">
               <div className="bg-white p-4 rounded-3xl shadow-2xl">
                 {(() => {
                   // Generar URL solo con orderId (sin guestId) para que el usuario seleccione su nombre
@@ -353,8 +353,7 @@ const CheckoutView: React.FC<CheckoutViewProps> = ({ onBack, onConfirm, onPayAll
                 })()}
               </div>
               <p className="text-[10px] font-black text-primary uppercase tracking-[0.2em] mt-4">Escanea para pagar tu parte</p>
-            </div>
-          )}
+          </Collapse>
         </div>
       </div>
 

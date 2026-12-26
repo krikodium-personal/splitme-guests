@@ -3,6 +3,7 @@ import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import { Guest, OrderBatch, OrderItem, MenuItem } from '../types';
 import { getInitials, getGuestColor } from './GuestInfoView';
 import { formatPrice } from './MenuView';
+import Collapse from '../components/Collapse';
 import { formatBillPercent } from '../lib/promotions';
 
 interface SplitBillViewProps {
@@ -533,15 +534,15 @@ const SplitBillView: React.FC<SplitBillViewProps> = ({ guests, cart, batches, on
                   type="button"
                   onClick={() => setPaymentsOpen(open => !open)}
                   aria-expanded={paymentsOpen}
-                  className={`w-full flex items-center justify-between gap-3 ${paymentsOpen ? 'mb-3' : ''}`}
+                  className="w-full flex items-center justify-between gap-3"
                 >
                   <p className="text-[10px] font-black uppercase tracking-widest text-amber-400">Pagos registrados</p>
                   <span className="flex items-center gap-1 text-[10px] font-black text-amber-400/80 tabular-nums">
                     {paymentRows.length} {paymentRows.length === 1 ? 'pago' : 'pagos'}
-                    <span className={`material-symbols-outlined text-base transition-transform ${paymentsOpen ? 'rotate-180' : ''}`}>expand_more</span>
+                    <span className={`material-symbols-outlined text-base transition-transform duration-[250ms] motion-reduce:transition-none ${paymentsOpen ? 'rotate-180' : ''}`}>expand_more</span>
                   </span>
                 </button>
-                {paymentsOpen && (<div className="space-y-2">
+                <Collapse open={paymentsOpen} className="space-y-2 pt-3">
                   {paymentRows.map(guest => (
                     <div key={guest.key} className="rounded-xl bg-black/20 border border-amber-500/10 p-3">
                       <div className="flex items-center gap-3">
@@ -566,7 +567,7 @@ const SplitBillView: React.FC<SplitBillViewProps> = ({ guests, cart, batches, on
                       </div>
                     </div>
                   ))}
-                </div>)}
+                </Collapse>
               </div>
             </div>
           )}
