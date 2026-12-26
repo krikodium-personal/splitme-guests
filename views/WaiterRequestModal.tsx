@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import Modal from '../components/Modal';
+import Toast from '../components/Toast';
 
 interface WaiterRequestModalProps {
  isOpen: boolean;
@@ -68,6 +69,9 @@ const WaiterRequestModal: React.FC<WaiterRequestModalProps> = ({
  const [selectedRequest, setSelectedRequest] = useState<string | null>(null);
  const [customMessage, setCustomMessage] = useState('');
  const [isSubmitting, setIsSubmitting] = useState(false);
+ const [showSent, setShowSent] = useState(false);
+ const sentTimerRef = useRef<number | undefined>(undefined);
+ useEffect(() => () => window.clearTimeout(sentTimerRef.current), []);
 
  const handleRequestSelect = (requestText: string) => {
  if (requestText === 'Otro...') {
@@ -110,7 +114,9 @@ const WaiterRequestModal: React.FC<WaiterRequestModalProps> = ({
  setCustomMessage('');
  
  // Mostrar confirmación
- alert('Solicitud enviada al mesero');
+ window.clearTimeout(sentTimerRef.current);
+ setShowSent(true);
+ sentTimerRef.current = window.setTimeout(() => setShowSent(false), 4000);
  } catch (error) {
  console.error('[WaiterRequestModal] Error:', error);
  alert('Error al enviar la solicitud. Por favor, intenta de nuevo.');
@@ -136,6 +142,7 @@ const WaiterRequestModal: React.FC<WaiterRequestModalProps> = ({
  : waiter?.nickname || waiter?.full_name || 'Mesero';
 
   return (
+    <>
     <Modal
       open={isOpen}
       onClose={onClose}
@@ -263,6 +270,11 @@ const WaiterRequestModal: React.FC<WaiterRequestModalProps> = ({
         </>
       )}
     </Modal>
+    <Toast open={showSent} className="z-[190]" panelClassName="bg-surface-dark text-white items-center gap-3 border border-primary/40">
+      <span className="material-symbols-outlined text-primary" aria-hidden="true">check_circle</span>
+      <p className="flex-1 text-sm font-semibold leading-snug">Solicitud enviada al mesero</p>
+    </Toast>
+    </>
  );
 };
 

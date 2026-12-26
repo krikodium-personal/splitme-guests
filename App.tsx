@@ -255,6 +255,7 @@ const App: React.FC = () => {
   }, [cart, batches, paymentScope]);
   const [splitData, setSplitData] = useState<any[] | null>(null);
   const [showReadyToast, setShowReadyToast] = useState(false);
+  const readyToastTimerRef = useRef<number | undefined>(undefined);
   const [paymentAmount, setPaymentAmount] = useState<number>(0);
   const [paymentChargeId, setPaymentChargeId] = useState<string | null>(null);
   const mpPaymentAmount =
@@ -581,8 +582,10 @@ const App: React.FC = () => {
               const audio = new Audio(READY_SOUND_URL);
               audio.play().catch(e => console.log("[DineSplit] Audio bloqueado", e));
               if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+              // Cada pedido listo reinicia la cuenta, para que el aviso se vea completo aunque lleguen dos seguidos
+              window.clearTimeout(readyToastTimerRef.current);
               setShowReadyToast(true);
-              setTimeout(() => setShowReadyToast(false), 6000);
+              readyToastTimerRef.current = window.setTimeout(() => setShowReadyToast(false), 6000);
             }
           }
         }
