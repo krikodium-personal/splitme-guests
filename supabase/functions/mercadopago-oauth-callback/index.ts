@@ -42,6 +42,8 @@ Deno.serve(async (req) => {
     const { redirectUri, stateSecret } = getMpConfig();
     const statePayload = await parseOAuthState(state, stateSecret);
     const returnUrl = statePayload.return_url || fallbackReturn;
+    const ownerColumn = statePayload.chain_id ? "chain_id" : "branch_id";
+    const ownerId = statePayload.chain_id ?? statePayload.branch_id;
     const primaryIsTest = statePayload.test_token;
 
     const tokenData = await exchangeMpOAuthCode(
@@ -113,7 +115,7 @@ Deno.serve(async (req) => {
     const { data: existingConfig } = await supabaseAdmin
       .from("payment_configs")
       .select("id, token_cbu_test, key_alias_test")
-      .eq("branch_id", statePayload.branch_id)
+      .eq(ownerColumn, ownerId)
       .eq("provider", "mercadopago")
       .maybeSingle();
 
@@ -134,7 +136,7 @@ Deno.serve(async (req) => {
       : null;
 
     const payload = {
-      branch_id: statePayload.branch_id,
+      [ownerColumn]: ownerId,
       token_cbu: await encryptSecret(prodAccessToken),
       key_alias: prodPublicKey,
       token_cbu_test: await encryptSecret(testAccessToken),

@@ -1,4 +1,5 @@
 import { fetchCategories, fetchSectionHeaders, fetchMenuItems, fetchItemAvailability } from './lib/menuScope';
+import { SELECT_LOCAL, conInfoDeCadena } from './lib/infoCadena';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { trimApology } from './lib/removalReason';
 import { Routes, Route, useNavigate, useLocation, Navigate, useSearchParams } from 'react-router-dom';
@@ -691,9 +692,9 @@ const App: React.FC = () => {
     setError(null);
     try {
       // PASO 1: Buscar restaurante por access_code
-      const { data: resData, error: resError } = await supabase
+      const { data: localData, error: resError } = await supabase
         .from('branches')
-        .select('*')
+        .select(SELECT_LOCAL)
         .eq('access_code', accessCode.toUpperCase().trim())
         .maybeSingle();
 
@@ -701,15 +702,19 @@ const App: React.FC = () => {
         console.error("[DineSplit] Error al buscar restaurante:", resError);
         throw resError;
       }
+      const resData = conInfoDeCadena(localData);
       if (!resData) throw new Error(`Código de local "${accessCode}" inválido.`);
 
       // PASO 2: Buscar mesa por branch_id e ID de mesa (table_number como String)
-      const { data: tableData, error: tableError } = await supabase
+      // Los ceros de adelante no cuentan: "01" entra a la mesa 1. Si existe una mesa escrita tal cual, gana esa.
+      const mesaEscrita = tableNum.toString().trim();
+      const mesaSinCeros = mesaEscrita.replace(/^0+(?=\d)/, '');
+      const { data: mesas, error: tableError } = await supabase
         .from('tables')
         .select('*')
         .eq('branch_id', resData.id)
-        .eq('table_number', tableNum.toString()) // Aseguramos que sea String
-        .maybeSingle();
+        .in('table_number', [...new Set([mesaEscrita, mesaSinCeros])]);
+      const tableData = mesas?.find(m => m.table_number === mesaEscrita) ?? mesas?.[0];
 
       if (tableError) {
         console.error("[DineSplit] Error al buscar mesa:", tableError);
@@ -718,7 +723,7 @@ const App: React.FC = () => {
       if (!tableData) throw new Error(`Mesa ${tableNum} no encontrada en este local.`);
 
       // PERSISTENCIA (cookies para sobrevivir a recargas)
-      setSession({ res: accessCode.toUpperCase(), table: tableNum.toString() });
+      setSession({ res: accessCode.toUpperCase(), table: tableData.table_number });
 
       // Cargar datos complementarios (sin menu_items para poder navegar antes y mostrar skeleton)
       const [waiterRes, catRes, sectionHeadersRes] = await Promise.all([
@@ -1634,7 +1639,7 @@ const App: React.FC = () => {
 
           // Cargar restaurante, mesa (con capacity), categories, menuItems, guests en paralelo
           const [restaurantRes, tableRes, categoriesRes, menuItemsRes, guestsRes, sectionHeadersRes] = await Promise.all([
-            supabase.from('branches').select('*').eq('id', restaurantId).maybeSingle(),
+            supabase.from('branches').select(SELECT_LOCAL).eq('id', restaurantId).maybeSingle(),
             tableId ? supabase.from('tables').select('*').eq('id', tableId).maybeSingle() : Promise.resolve({ data: orderData.tables, error: null }),
             fetchCategories(restaurantId),
             fetchMenuItems(restaurantId),
@@ -1671,7 +1676,7 @@ const App: React.FC = () => {
             return;
           }
 
-          setRestaurant(restaurantRes.data);
+          setRestaurant(conInfoDeCadena(restaurantRes.data));
           setCurrentTable(finalTableData);
           setCategories(categoriesRes.data || []);
           setSectionHeaders((sectionHeadersRes.data as MenuSectionHeader[]) || []);
@@ -1792,7 +1797,7 @@ const App: React.FC = () => {
 
             const restaurantId = orderData.tables.branch_id;
             const [restaurantRes, categoriesRes, menuItemsRes, guestsRes, tableRes, sectionHeadersRes] = await Promise.all([
-              supabase.from('branches').select('*').eq('id', restaurantId).maybeSingle(),
+              supabase.from('branches').select(SELECT_LOCAL).eq('id', restaurantId).maybeSingle(),
               fetchCategories(restaurantId),
               fetchMenuItems(restaurantId),
               supabase.from('order_guests').select('*').eq('order_id', orderId).order('position', { ascending: true }),
@@ -1832,7 +1837,7 @@ const App: React.FC = () => {
               return;
             }
 
-            setRestaurant(restaurantRes.data);
+            setRestaurant(conInfoDeCadena(restaurantRes.data));
             setCategories(categoriesRes.data || []);
             setSectionHeaders((sectionHeadersRes.data as MenuSectionHeader[]) || []);
             setMenuItems(await enrichMenuItemsWithVariants(menuItemsRes.data || [], supabase));

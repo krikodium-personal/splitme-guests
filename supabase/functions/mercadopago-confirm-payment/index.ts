@@ -46,10 +46,8 @@ Deno.serve(async (req) => {
     if (!order?.branch_id) return json({ error: "Pedido inexistente" }, 404);
 
     const { data: config } = await admin
-      .from("payment_configs")
+      .rpc("branch_mp_config", { p_branch: order.branch_id })
       .select("oauth_test_mode")
-      .eq("branch_id", order.branch_id)
-      .eq("provider", "mercadopago")
       .maybeSingle();
     if (config?.oauth_test_mode !== true) return json({ ok: false, pending: true });
 

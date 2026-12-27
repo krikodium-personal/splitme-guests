@@ -35,7 +35,9 @@ async function getHmacKey(secret: string): Promise<CryptoKey> {
 }
 
 export type OAuthStatePayload = {
-  branch_id: string;
+  // La cuenta es de un local (branch_id) o de un restaurante (chain_id)
+  branch_id?: string;
+  chain_id?: string;
   user_id: string;
   return_url: string;
   test_token: boolean;
@@ -71,7 +73,7 @@ export async function parseOAuthState(
   if (!valid) throw new Error("Estado OAuth no verificado");
 
   const payload = JSON.parse(new TextDecoder().decode(base64UrlDecode(body))) as OAuthStatePayload;
-  if (!payload.branch_id || !payload.user_id || !payload.return_url || !payload.exp) {
+  if (!payload.branch_id === !payload.chain_id || !payload.user_id || !payload.return_url || !payload.exp) {
     throw new Error("Estado OAuth incompleto");
   }
   if (!payload.code_verifier) throw new Error("Estado OAuth sin code_verifier (PKCE)");
@@ -224,17 +226,26 @@ export async function refreshMpOAuthToken(
 export async function assertRestaurantPaymentAccess(
   supabaseAdmin: ReturnType<typeof import("https://esm.sh/@supabase/supabase-js@2").createClient>,
   userId: string,
-  restaurantId: string,
+  owner: { branch_id?: string; chain_id?: string },
 ) {
   const { data: profile, error } = await supabaseAdmin
     .from("profiles")
-    .select("role, branch_id")
+    .select("role, branch_id, chain_id")
     .eq("id", userId)
     .single();
 
   if (error || !profile) throw new Error("Perfil no encontrado");
   if (profile.role === "super_admin") return;
-  if (profile.role === "branch_admin" && profile.branch_id === restaurantId) return;
+  if (owner.chain_id) {
+    if (profile.role === "chain_admin" && profile.chain_id === owner.chain_id) return;
+  } else if (owner.branch_id) {
+    if (profile.role === "branch_admin" && profile.branch_id === owner.branch_id) return;
+    if (profile.role === "chain_admin" && profile.chain_id) {
+      const { data: branch } = await supabaseAdmin
+        .from("branches").select("chain_id").eq("id", owner.branch_id).maybeSingle();
+      if (branch?.chain_id === profile.chain_id) return;
+    }
+  }
   throw new Error("No tenés permiso para configurar pagos de este restaurante");
 }
 

@@ -43,10 +43,8 @@ Deno.serve(async (req) => {
     }
 
     const { data: config, error: configError } = await supabaseAdmin
-      .from("payment_configs")
-      .select("*")
-      .eq("branch_id", restaurantId)
-      .eq("provider", "mercadopago")
+      // La cuenta del local o la del restaurante, según lo que eligió en Configuración
+      .rpc("branch_mp_config", { p_branch: restaurantId })
       .maybeSingle();
 
     if (configError) throw configError;
